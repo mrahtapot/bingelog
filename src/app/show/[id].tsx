@@ -1086,7 +1086,10 @@ export default function ShowDetailScreen() {
             : `e-${item.episode.tvmazeId}`
         }
         renderItem={renderItem}
-        ListHeaderComponent={renderListHeader}
+        // An element, not the function: a new function each render would be
+        // a new component to React, remounting the header — backdrop and
+        // all — on every tap.
+        ListHeaderComponent={renderListHeader()}
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         scrollEventThrottle={32}
         onScroll={(event) =>
