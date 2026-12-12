@@ -371,6 +371,19 @@ export function getShowsInList(listId: number): TrackedShow[] {
   return rows.map(fromRow);
 }
 
+/** Sets the show's first/last watch dates from its watches, or clears them. */
+export function recomputeWatchDates(showId: number) {
+  db.runSync(
+    `
+    UPDATE tracked_shows SET
+      first_watch_date = (SELECT MIN(watch_date) FROM watch_events WHERE show_id = ?),
+      last_watch_date = (SELECT MAX(watch_date) FROM watch_events WHERE show_id = ?)
+    WHERE id = ?
+    `,
+    [showId, showId, showId],
+  );
+}
+
 export function updateWatchDates(showId: number, watchDate: string) {
   db.runSync(
     `

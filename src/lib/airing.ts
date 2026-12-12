@@ -23,11 +23,15 @@ export const localDaySql = (alias: string) =>
   `(CASE WHEN ${isDateOnlySql(`${alias}.airs_at`)} THEN ${alias}.airs_at
      ELSE date(${alias}.airs_at, 'localtime') END)`;
 
-/** Already aired — watchable, and counted toward progress. */
+/**
+ * Already aired — watchable, and counted toward progress. A show counts as
+ * ended when TVmaze says so or the user marked it, as in `hasAired`.
+ */
 export const airedSql = (alias: string) =>
   `(CASE
      WHEN ${alias}.airs_at IS NULL THEN
-       (SELECT status FROM tracked_shows WHERE id = ${alias}.show_id) = 'Ended'
+       (SELECT status = 'Ended' OR marked_ended = 1
+        FROM tracked_shows WHERE id = ${alias}.show_id)
      WHEN ${isDateOnlySql(`${alias}.airs_at`)}
        THEN ${alias}.airs_at <= date('now', 'localtime')
      ELSE datetime(${alias}.airs_at) <= datetime('now') END)`;

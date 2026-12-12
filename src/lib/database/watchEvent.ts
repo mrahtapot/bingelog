@@ -1,5 +1,9 @@
 import { db } from "./db";
-import { updateWatchDates } from "./trackedShow";
+import {
+  deleteShowIfUnused,
+  recomputeWatchDates,
+  updateWatchDates,
+} from "./trackedShow";
 
 export type WatchEvent = {
   id: number;
@@ -160,8 +164,23 @@ export function updateWatchEventEpisodeNumbers(showId: number) {
   );
 }
 
+/**
+ * Deletes one watch. The show's first/last watch dates are recomputed from
+ * the watches left, and a show nothing needs any more (not tracked, never
+ * watched now, in no list) goes with it.
+ */
 export function removeWatchEvent(id: number) {
-  db.runSync(`DELETE FROM watch_events WHERE id = ?`, [id]);
+  const row = db.getFirstSync<{ show_id: number }>(
+    `SELECT show_id FROM watch_events WHERE id = ?`,
+    [id],
+  );
+  if (!row) return;
+
+  db.withTransactionSync(() => {
+    db.runSync(`DELETE FROM watch_events WHERE id = ?`, [id]);
+    recomputeWatchDates(row.show_id);
+    deleteShowIfUnused(row.show_id);
+  });
 }
 
 export function removeWatchEventsForEpisode(
