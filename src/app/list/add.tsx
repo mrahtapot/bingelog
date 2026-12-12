@@ -2,7 +2,7 @@ import { Icon } from "@/src/components/icon";
 import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
 import { useColors } from "@/src/hooks/use-colors";
-import { searchShows } from "@/src/lib/api/tvmaze";
+import { useShowSearch } from "@/src/hooks/use-show-search";
 import { addShowToList, removeShowFromList } from "@/src/lib/database/lists";
 import { fetchShowFromApi } from "@/src/lib/database/sync";
 import {
@@ -14,7 +14,7 @@ import {
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
 import { Image } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -55,42 +55,24 @@ export default function AddToListScreen() {
 
   const [query, setQuery] = useState("");
   const [library] = useState(libraryOptions);
-  const [results, setResults] = useState<Option[] | null>(null);
-  const [searching, setSearching] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const search = useShowSearch(query);
+  const [addError, setAddError] = useState<string | null>(null);
   const [inList, setInList] = useState(
     () => new Set(getShowsInList(listId).map((show) => show.tvmaze_id)),
   );
   const [pending, setPending] = useState<Set<number>>(new Set());
+  const error = addError ?? search.error;
 
-  const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    if (debounce.current) clearTimeout(debounce.current);
-    const q = query.trim();
-    if (!q) {
-      setResults(null);
-      return;
-    }
-    debounce.current = setTimeout(async () => {
-      setSearching(true);
-      setError(null);
-      try {
-        const found = await searchShows(q);
-        setResults(
-          found.map(({ show }) => ({
-            tvmazeId: show.id,
-            name: show.name,
-            posterUrl: show.image?.medium ?? null,
-            year: show.premiered?.slice(0, 4) ?? null,
-          })),
-        );
-      } catch {
-        setError("Search failed.");
-      } finally {
-        setSearching(false);
-      }
-    }, 400);
-  }, [query]);
+  const results = useMemo(
+    () =>
+      search.results?.map((show): Option => ({
+        tvmazeId: show.id,
+        name: show.name,
+        posterUrl: show.image?.medium ?? null,
+        year: show.premiered?.slice(0, 4) ?? null,
+      })) ?? null,
+    [search.results],
+  );
 
   const setPendingFor = (tvmazeId: number, isPending: boolean) =>
     setPending((prev) => {
@@ -122,7 +104,7 @@ export default function AddToListScreen() {
       addShowToList(listId, showId);
       setInList((prev) => new Set(prev).add(tvmazeId));
     } catch {
-      setError("Couldn't add that show.");
+      setAddError("Couldn't add that show.");
     } finally {
       setPendingFor(tvmazeId, false);
     }
@@ -175,7 +157,10 @@ export default function AddToListScreen() {
           headerSearchBarOptions: {
             placeholder: "Search TV shows...",
             hideWhenScrolling: false,
-            onChangeText: (event) => setQuery(event.nativeEvent.text),
+            onChangeText: (event) => {
+              setQuery(event.nativeEvent.text);
+              setAddError(null);
+            },
           },
           headerRight: () => (
             <Pressable onPress={() => router.back()} hitSlop={8}>
@@ -207,7 +192,7 @@ export default function AddToListScreen() {
           ) : null
         }
         ListEmptyComponent={
-          searching ? (
+          search.searching ? (
             <ActivityIndicator style={styles.message} color={colors.tint} />
           ) : results !== null ? (
             <ThemedText style={[styles.message, { color: colors.icon }]}>

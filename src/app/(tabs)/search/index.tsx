@@ -1,15 +1,16 @@
 import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
 import { useColors } from "@/src/hooks/use-colors";
-import { searchShows } from "@/src/lib/api/tvmaze";
-import type { TvmazeShow } from "@/src/lib/api/types/tvmaze";
+import { useLiveReload } from "@/src/hooks/use-live-reload";
+import { useShowSearch } from "@/src/hooks/use-show-search";
 import { followShow } from "@/src/lib/database/sync";
 import {
+  getLibraryTvmazeIds,
   getShowByTvmazeId,
   removeFromLibrary,
 } from "@/src/lib/database/trackedShow";
 import { router, Stack } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { Image } from "expo-image";
 import {
   ActivityIndicator,
@@ -23,81 +24,29 @@ export default function SearchScreen() {
   const colors = useColors();
 
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<TvmazeShow[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { results, searching, error: searchError } = useShowSearch(query);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [tracking, setTracking] = useState<number | null>(null);
   const [trackedShows, setTrackedShows] = useState<Set<number>>(new Set());
-  const debounceTimeout = useRef<number | null>(null);
+  const error = actionError ?? searchError;
 
-  const handleSearch = useCallback(async (searchQuery: string) => {
-    if (!searchQuery.trim()) {
-      setResults([]);
-      setTrackedShows(new Set());
-      return;
-    }
-
-    setLoading(true);
-    setError(null);
-
-    try {
-      const searchResults = (await searchShows(searchQuery.trim())).map(
-        (result) => result.show,
-      );
-      setResults(searchResults);
-
-      // Check which shows are already tracked
-      const tracked = new Set<number>();
-      for (const show of searchResults) {
-        const existingShow = getShowByTvmazeId(show.id);
-        if (existingShow && existingShow.tracking_state !== "not_tracking") {
-          tracked.add(show.id);
-        }
-      }
-      setTrackedShows(tracked);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Search failed");
-      setResults([]);
-      setTrackedShows(new Set());
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const handleSearchChange = useCallback(
-    (text: string) => {
-      setQuery(text);
-
-      // Clear existing timeout
-      if (debounceTimeout.current) {
-        clearTimeout(debounceTimeout.current);
-      }
-
-      // Set new timeout for debounced search
-      debounceTimeout.current = setTimeout(() => {
-        handleSearch(text);
-      }, 500);
-    },
-    [handleSearch],
+  const reloadTracked = useCallback(
+    () => setTrackedShows(getLibraryTvmazeIds()),
+    [],
   );
-
-  useEffect(() => {
-    return () => {
-      if (debounceTimeout.current) {
-        clearTimeout(debounceTimeout.current);
-      }
-    };
-  }, []);
+  useLiveReload(reloadTracked, ["tracked_shows"]);
 
   const handleTrackShow = async (tvmazeId: number) => {
     setTracking(tvmazeId);
-    setError(null);
+    setActionError(null);
 
     try {
       await followShow(tvmazeId);
-      setTrackedShows((prev) => new Set(prev).add(tvmazeId));
+      reloadTracked();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to track show");
+      setActionError(
+        err instanceof Error ? err.message : "Failed to track show",
+      );
     } finally {
       setTracking(null);
     }
@@ -105,20 +54,18 @@ export default function SearchScreen() {
 
   const handleRemoveShow = async (tvmazeId: number) => {
     setTracking(tvmazeId);
-    setError(null);
+    setActionError(null);
 
     try {
       const existingShow = getShowByTvmazeId(tvmazeId);
       if (existingShow) {
         removeFromLibrary(existingShow.id);
-        setTrackedShows((prev) => {
-          const newSet = new Set(prev);
-          newSet.delete(tvmazeId);
-          return newSet;
-        });
+        reloadTracked();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to remove show");
+      setActionError(
+        err instanceof Error ? err.message : "Failed to remove show",
+      );
     } finally {
       setTracking(null);
     }
@@ -132,8 +79,8 @@ export default function SearchScreen() {
           headerSearchBarOptions: {
             placeholder: "Search TV shows...",
             onChangeText: (event) => {
-              const text = event.nativeEvent.text;
-              handleSearchChange(text);
+              setQuery(event.nativeEvent.text);
+              setActionError(null);
             },
           },
         }}
@@ -146,13 +93,13 @@ export default function SearchScreen() {
           </ThemedView>
         )}
 
-        {loading ? (
+        {searching ? (
           <View style={styles.centerContainer}>
             <ActivityIndicator size="large" color={colors.tint} />
           </View>
         ) : (
           <FlatList
-            data={results}
+            data={results ?? []}
             keyExtractor={(item) => item.id.toString()}
             contentInsetAdjustmentBehavior="automatic"
             contentContainerStyle={styles.listContainer}
@@ -199,7 +146,7 @@ export default function SearchScreen() {
                   disabled={tracking === item.id}
                 >
                   {tracking === item.id ? (
-                    <ActivityIndicator size="small" color="#fff" />
+                    <ActivityIndicator size="small" color={colors.tint} />
                   ) : (
                     <ThemedText
                       style={[
@@ -218,7 +165,7 @@ export default function SearchScreen() {
               </ThemedView>
             )}
             ListEmptyComponent={
-              query && !loading ? (
+              results ? (
                 <View style={styles.centerContainer}>
                   <ThemedText style={styles.emptyText}>
                     No results found

@@ -123,6 +123,14 @@ export function getAllActiveShows(): TrackedShow[] {
   return rows.map(fromRow);
 }
 
+/** TVmaze IDs of the shows in the library (tracked in any way). */
+export function getLibraryTvmazeIds(): Set<number> {
+  const rows = db.getAllSync<{ tvmaze_id: number }>(
+    `SELECT tvmaze_id FROM tracked_shows WHERE tracking_state != 'not_tracking'`,
+  );
+  return new Set(rows.map((row) => row.tvmaze_id));
+}
+
 export function upsertShowFromApi(
   data: ShowMetadata,
   trackingState: TrackingState = "active",
