@@ -10,7 +10,7 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
-import { LinkMenuContent, type MenuItem } from "./native-menu";
+import { linkMenuItems, type MenuItem } from "./native-menu";
 
 /**
  * A show's poster or row: tapping opens the show. Long-pressing opens its
@@ -72,11 +72,9 @@ export function ShowLink({
           <Pressable style={triggerStyle}>{children}</Pressable>
         </Link.Trigger>
         <Link.Menu>
-          <LinkMenuContent
-            items={
-              menu ?? showMenuItems(show.tvmaze_id, show.name, show, onChange)
-            }
-          />
+          {linkMenuItems(
+            menu ?? showMenuItems(show.tvmaze_id, show.name, show, onChange),
+          )}
         </Link.Menu>
       </Link>
     </View>

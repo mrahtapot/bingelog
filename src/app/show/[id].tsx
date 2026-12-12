@@ -1,5 +1,5 @@
 import { Icon, sfSymbol } from "@/src/components/icon";
-import { toHeaderMenuItems } from "@/src/components/native-menu";
+import { toHeaderMenu } from "@/src/components/native-menu";
 import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
 import { useColors } from "@/src/hooks/use-colors";
@@ -1026,16 +1026,14 @@ export default function ShowDetailScreen() {
                   type: "menu" as const,
                   label: "Show Options",
                   icon: { type: "sfSymbol" as const, name: sfSymbol("more") },
-                  menu: {
-                    items: toHeaderMenuItems(
-                      showMenuItems(
-                        tvmazeId,
-                        name,
-                        getShowByTvmazeId(tvmazeId),
-                        refreshFromDb,
-                      ),
+                  menu: toHeaderMenu(
+                    showMenuItems(
+                      tvmazeId,
+                      name,
+                      getShowByTvmazeId(tvmazeId),
+                      refreshFromDb,
                     ),
-                  },
+                  ),
                 },
               ]
             : []),

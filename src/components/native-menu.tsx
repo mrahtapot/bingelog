@@ -1,11 +1,12 @@
 import type { NativeStackHeaderItemMenu } from "@react-navigation/native-stack";
 import { Link } from "expo-router";
+import type { ReactElement } from "react";
 import { type IconName, sfSymbol } from "./icon";
 
 /**
  * A native iOS menu, described once and shown either as a long-press context
- * menu (LinkMenuContent) or from a header button (toHeaderMenuItems).
- * Android has neither, so screens show the ⋯ sheet there instead.
+ * menu (linkMenuItems) or from a header button (toHeaderMenu). Android has
+ * neither, so screens show the ⋯ sheet there instead.
  */
 export type MenuItem = MenuAction | MenuGroup;
 
@@ -30,8 +31,12 @@ export type MenuGroup = {
 
 const isGroup = (item: MenuItem): item is MenuGroup => "items" in item;
 
-/** The items of a `Link.Menu`, for a long-press context menu. */
-export function LinkMenuContent({ items }: { items: MenuItem[] }) {
+/**
+ * The items of a `Link.Menu`, for a long-press context menu. A plain function,
+ * not a component: `Link.Menu` keeps only children that are themselves
+ * `Link.Menu` or `Link.MenuAction`, so a wrapping component would empty it.
+ */
+export function linkMenuItems(items: MenuItem[]): ReactElement[] {
   return items.map((item) =>
     isGroup(item) ? (
       <Link.Menu
@@ -40,7 +45,7 @@ export function LinkMenuContent({ items }: { items: MenuItem[] }) {
         icon={item.icon && sfSymbol(item.icon)}
         inline={item.inline}
       >
-        <LinkMenuContent items={item.items} />
+        {linkMenuItems(item.items)}
       </Link.Menu>
     ) : (
       <Link.MenuAction
@@ -57,10 +62,19 @@ export function LinkMenuContent({ items }: { items: MenuItem[] }) {
   );
 }
 
-type HeaderMenuItems = NativeStackHeaderItemMenu["menu"]["items"];
+type HeaderMenu = NativeStackHeaderItemMenu["menu"];
 
-/** The same menu for a header button (`unstable_headerRightItems`). */
-export function toHeaderMenuItems(items: MenuItem[]): HeaderMenuItems {
+/**
+ * The same menu for a header button (`unstable_headerRightItems`). Header
+ * menus are single-choice by default, which checkmarks whatever was tapped;
+ * these are actions, so each level is `multiselectable`, and only items
+ * marked `selected` show a checkmark.
+ */
+export function toHeaderMenu(items: MenuItem[]): HeaderMenu {
+  return { multiselectable: true, items: toHeaderMenuItems(items) };
+}
+
+function toHeaderMenuItems(items: MenuItem[]): HeaderMenu["items"] {
   return items.map((item) => {
     const icon = item.icon && {
       type: "sfSymbol" as const,
@@ -72,6 +86,7 @@ export function toHeaderMenuItems(items: MenuItem[]): HeaderMenuItems {
           label: item.inline ? "" : item.label,
           icon,
           inline: item.inline,
+          multiselectable: true,
           items: toHeaderMenuItems(item.items),
         }
       : {

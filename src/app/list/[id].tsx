@@ -1,6 +1,6 @@
 import { Draggable } from "@/src/components/draggable";
 import { Icon, sfSymbol } from "@/src/components/icon";
-import { type MenuItem, toHeaderMenuItems } from "@/src/components/native-menu";
+import { type MenuItem, toHeaderMenu } from "@/src/components/native-menu";
 import { ShowLink } from "@/src/components/show-link";
 import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
@@ -142,7 +142,7 @@ export default function ListScreen() {
               type: "menu",
               label: "List Options",
               icon: { type: "sfSymbol", name: sfSymbol("more") },
-              menu: { items: toHeaderMenuItems(listMenu) },
+              menu: toHeaderMenu(listMenu),
             },
           ],
           headerRight: () => (
