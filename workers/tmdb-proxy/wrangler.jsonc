@@ -1,0 +1,22 @@
+{
+  "name": "bingelog-tmdb",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-12",
+
+  // Answers are served from Cloudflare's cache for as long as their
+  // Cache-Control allows, without running the Worker or counting toward the
+  // rate limit. Each deploy starts with an empty cache.
+  "cache": { "enabled": true },
+
+  "ratelimits": [
+    {
+      "name": "RATE_LIMITER",
+      // Any number unique within the Cloudflare account.
+      "namespace_id": "1001",
+      // Per IP. Loose by design: each Worker instance counts on its own and
+      // syncs every few seconds, so it stops floods well past the limit but
+      // lets bursts near it through. The app waits and retries on a 429.
+      "simple": { "limit": 100, "period": 10 },
+    },
+  ],
+}

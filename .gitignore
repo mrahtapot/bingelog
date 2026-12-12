@@ -30,9 +30,12 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files (.env holds the TMDB token)
+# local env files (secrets belong in the Worker, never in the app)
 .env
 .env*.local
+
+# Wrangler's local state for the Cloudflare Worker
+.wrangler/
 
 # personal data: watch-history backups and exported databases
 bingelog-backup-*/

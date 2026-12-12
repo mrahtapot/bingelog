@@ -4,10 +4,19 @@ import { ApiError } from "../errors";
  * TMDB is used for artwork only — it has far more posters and backdrops than
  * TVmaze, and serves each at several fixed widths (see images.ts). Everything
  * else comes from TVmaze.
+ *
+ * Requests go through Bingelog's own proxy (workers/tmdb-proxy), which holds
+ * the TMDB token: anything built into the app can be pulled out of it. The
+ * proxy answers only the requests below, with only the fields typed here.
  */
 
-const TMDB_BASE = "https://api.themoviedb.org/3";
-const TMDB_READ_TOKEN = process.env.EXPO_PUBLIC_TMDB_READ_TOKEN;
+const TMDB_PROXY = "https://bingelog-tmdb.mrahtapot.workers.dev";
+
+/** The proxy limits each device; on a 429 it says how long to wait. */
+const RATE_LIMIT_BACKOFF_MS = 10_000;
+const MAX_RATE_LIMIT_RETRIES = 3;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export type TmdbImage = { file_path: string };
 
@@ -18,24 +27,28 @@ export type TmdbShowArtwork = {
 
 export type TmdbImages = { posters: TmdbImage[]; backdrops: TmdbImage[] };
 
-async function tmdbFetch<T>(path: string, params: Record<string, string>) {
-  if (!TMDB_READ_TOKEN) {
-    throw new ApiError("Missing EXPO_PUBLIC_TMDB_READ_TOKEN", "tmdb");
-  }
-
-  const url = new URL(`${TMDB_BASE}${path}`);
+async function tmdbFetch<T>(
+  path: string,
+  params: Record<string, string>,
+): Promise<T> {
+  const url = new URL(`${TMDB_PROXY}${path}`);
   Object.entries(params).forEach(([k, v]) => url.searchParams.append(k, v));
 
-  const res = await fetch(url.toString(), {
-    headers: {
-      Authorization: `Bearer ${TMDB_READ_TOKEN}`,
-      Accept: "application/json",
-    },
-  });
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url.toString(), {
+      headers: { Accept: "application/json" },
+    });
 
-  if (!res.ok) throw new ApiError("TMDB request failed", "tmdb", res.status);
+    if (res.status === 429 && attempt < MAX_RATE_LIMIT_RETRIES) {
+      const retryAfter = Number(res.headers.get("Retry-After"));
+      await wait(retryAfter > 0 ? retryAfter * 1000 : RATE_LIMIT_BACKOFF_MS);
+      continue;
+    }
 
-  return res.json() as Promise<T>;
+    if (!res.ok) throw new ApiError("TMDB request failed", "tmdb", res.status);
+
+    return res.json() as Promise<T>;
+  }
 }
 
 // -----------------------------
