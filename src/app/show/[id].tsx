@@ -426,7 +426,12 @@ export default function ShowDetailScreen() {
       setEpisodes(eps);
       setWatchMap(buildWatchMap(localId, eps));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to track show");
+      // The page stays as it was; only tracking failed.
+      console.warn("Failed to track show:", e);
+      Alert.alert(
+        "Couldn't Track Show",
+        "Check your connection and try again.",
+      );
     } finally {
       setTracking(false);
     }
