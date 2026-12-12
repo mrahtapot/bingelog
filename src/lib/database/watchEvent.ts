@@ -40,25 +40,10 @@ export function getLastWatchedEpisode(
 }
 
 export function addWatchEvent(event: WatchEventInput) {
-  db.runSync(
-    `
-    INSERT INTO watch_events (
-      show_id, tvmaze_episode_id, season_number, episode_number, watch_date
-    )
-    VALUES (?, ?, ?, ?, ?)
-    `,
-    [
-      event.show_id,
-      event.tvmaze_episode_id,
-      event.season_number,
-      event.episode_number,
-      event.watch_date,
-    ],
-  );
-
-  updateWatchDates(event.show_id, event.watch_date);
+  addMultipleWatchEvents([event]);
 }
 
+/** Logs the watches and the show's watch dates together, or neither. */
 export function addMultipleWatchEvents(events: WatchEventInput[]) {
   if (events.length === 0) return;
 
