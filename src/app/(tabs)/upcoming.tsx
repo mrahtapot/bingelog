@@ -9,9 +9,13 @@ import { getAllActiveShows } from "@/src/lib/database/trackedShow";
 import { groupByDay, type UpcomingEpisode } from "@/src/lib/upcoming";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function UpcomingScreen() {
   const colors = useColors();
+  // No header on this tab: the agenda starts just below the status bar.
+  const insets = useSafeAreaInsets();
+  const containerStyle = [styles.container, { paddingTop: insets.top + 18 }];
 
   const [episodes, setEpisodes] = useState<UpcomingEpisode[]>([]);
   const [loading, setLoading] = useState(true);
@@ -32,7 +36,8 @@ export default function UpcomingScreen() {
           }))
           .filter(
             (ep) =>
-              ep.airs_at!.length === 10 || !hasAired(ep.airs_at, ep.show.status),
+              ep.airs_at!.length === 10 ||
+              !hasAired(ep.airs_at, ep.show.status),
           ),
       );
     } finally {
@@ -46,7 +51,7 @@ export default function UpcomingScreen() {
 
   if (loading) {
     return (
-      <ThemedView style={styles.container}>
+      <ThemedView style={containerStyle}>
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.tint} />
         </View>
@@ -55,7 +60,7 @@ export default function UpcomingScreen() {
   }
 
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={containerStyle}>
       {sections.length === 0 ? (
         <View style={styles.center}>
           <ThemedText style={styles.emptyText}>No upcoming episodes</ThemedText>
@@ -69,7 +74,6 @@ export default function UpcomingScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    paddingTop: 80,
     flex: 1,
   },
   center: {

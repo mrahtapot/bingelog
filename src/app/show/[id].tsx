@@ -435,13 +435,11 @@ export default function ShowDetailScreen() {
   };
 
   const handleToggleFavorite = useCallback(() => {
-    setShowData((prev) => {
-      if (!prev || prev.localId === null) return prev;
-      const next = !prev.isFavorite;
-      setFavorite(prev.localId, next);
-      return { ...prev, isFavorite: next };
-    });
-  }, []);
+    if (!showData || showData.localId === null) return;
+    const next = !showData.isFavorite;
+    setFavorite(showData.localId, next);
+    setShowData({ ...showData, isFavorite: next });
+  }, [showData]);
 
   const handleMarkEpisode = useCallback(
     (ep: NormalizedEpisode, localId: number) => {

@@ -19,6 +19,7 @@ import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type WatchNextEpisode = Episode & {
   unwatched_count: number;
@@ -27,6 +28,7 @@ type WatchNextEpisode = Episode & {
 
 export default function WatchNextScreen() {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
 
   const [episodes, setEpisodes] = useState<WatchNextEpisode[]>([]);
   const [loading, setLoading] = useState(true);
@@ -127,7 +129,8 @@ export default function WatchNextScreen() {
   };
 
   return (
-    <ThemedView style={styles.container}>
+    // No header on this tab: the list starts just below the status bar.
+    <ThemedView style={[styles.container, { paddingTop: insets.top + 18 }]}>
       <CardList
         data={episodes}
         keyExtractor={(item) => `${item.show_id}-${item.id}`}
@@ -142,7 +145,6 @@ export default function WatchNextScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: 80,
   },
   showName: {
     fontSize: 16,

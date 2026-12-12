@@ -26,10 +26,10 @@ import { useCallback, useMemo, useState } from "react";
 import { Image } from "expo-image";
 import {
   ActivityIndicator,
-  Dimensions,
   FlatList,
   Pressable,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from "react-native";
 
@@ -333,6 +333,8 @@ const FAVORITES_CARD_PADDING = 12;
 
 export default function LibraryScreen() {
   const colors = useColors();
+  // Follows rotation and iPad multitasking, unlike a one-off measurement.
+  const { width: screenWidth } = useWindowDimensions();
 
   const [shows, setShows] = useState<ShowWithProgress[]>([]);
   const [loading, setLoading] = useState(true);
@@ -380,7 +382,6 @@ export default function LibraryScreen() {
 
   useLiveReload(loadShows, ["tracked_shows", "episode_cache", "watch_events"]);
 
-  const screenWidth = Dimensions.get("window").width;
   const itemWidth = (screenWidth - 48) / 4;
   // Four to a row inside the favorites card's padding.
   const favoriteItemWidth =

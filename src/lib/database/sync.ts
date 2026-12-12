@@ -338,17 +338,18 @@ export type SyncResults = {
 
 let runningSync: Promise<SyncResults | null> | null = null;
 
-/**
- * Syncs every tracked show that changed on TVmaze since the last sync —
- * unless that was under an hour ago, which resolves to null. Called on launch,
- * whenever the app comes back to the foreground, and hourly while it stays
- * open. A call while a sync is running joins it rather than starting another.
- */
 /** Resolves once no sync is running — e.g. before replacing all the data. */
 export async function syncFinished() {
   await runningSync?.catch(() => {});
 }
 
+/**
+ * Syncs every tracked show that changed on TVmaze since the last sync —
+ * unless that was under an hour ago, which resolves to null. Called on launch,
+ * whenever the app comes back to the foreground, and every 15 minutes while
+ * it stays open. A call while a sync is running joins it rather than starting
+ * another.
+ */
 export function syncIfDue(): Promise<SyncResults | null> {
   runningSync ??= syncChangedShows().finally(() => {
     runningSync = null;

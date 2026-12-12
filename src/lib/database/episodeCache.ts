@@ -87,12 +87,14 @@ export function upsertEpisodeFromApi(ep: Omit<Episode, "id">) {
   }
 }
 
+/**
+ * Replaces the show's cached episodes with `episodes` — none included, when
+ * TVmaze has removed them all. Watches are kept by episode ID, not by row.
+ */
 export function upsertEpisodesBulk(
   showId: number,
   episodes: Omit<Episode, "id">[],
 ) {
-  if (episodes.length === 0) return;
-
   db.runSync(`DELETE FROM episode_cache WHERE show_id = ?`, [showId]);
   for (const ep of episodes) {
     upsertEpisodeFromApi(ep);

@@ -30,9 +30,7 @@ export function AgendaView({ sections }: { sections: DaySection[] }) {
       renderSectionHeader={({ section }) => {
         const distance = formatDayDistance(section.date);
         return (
-          <View
-            style={[styles.header, { backgroundColor: colors.background }]}
-          >
+          <View style={[styles.header, { backgroundColor: colors.background }]}>
             <ThemedText style={styles.headerLabel}>
               {formatDayLabel(section.date).toUpperCase()}
             </ThemedText>
