@@ -62,9 +62,7 @@ export function addWatchEvent(event: WatchEventInput) {
 export function addMultipleWatchEvents(events: WatchEventInput[]) {
   if (events.length === 0) return;
 
-  db.runSync("BEGIN TRANSACTION");
-
-  try {
+  db.withTransactionSync(() => {
     for (const event of events) {
       db.runSync(
         `
@@ -84,12 +82,7 @@ export function addMultipleWatchEvents(events: WatchEventInput[]) {
     }
 
     updateWatchDates(events[0].show_id, events[0].watch_date);
-
-    db.runSync("COMMIT");
-  } catch (e) {
-    db.runSync("ROLLBACK");
-    throw e;
-  }
+  });
 }
 
 export function updateWatchEventEpisodeNumbers(showId: number) {

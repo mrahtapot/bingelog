@@ -254,20 +254,16 @@ export async function trackNewShow(tvmazeId: number): Promise<number> {
     const { metadata, episodes } = await fetchShowFromApi(tvmazeId);
     showName = metadata.name;
 
-    db.runSync("BEGIN TRANSACTION");
-    try {
-      const localShowId = upsertShowFromApi(metadata);
+    let localShowId!: number;
+    db.withTransactionSync(() => {
+      localShowId = upsertShowFromApi(metadata);
       upsertEpisodesBulk(
         localShowId,
         episodes.map((ep) => ({ ...ep, show_id: localShowId })),
       );
       updateWatchEventEpisodeNumbers(localShowId);
-      db.runSync("COMMIT");
-      return localShowId;
-    } catch (error) {
-      db.runSync("ROLLBACK");
-      throw error;
-    }
+    });
+    return localShowId;
   } catch (error) {
     throw new SyncError(
       `Failed to track show "${showName}"`,
@@ -287,8 +283,7 @@ export async function syncShow(localShowId: number): Promise<void> {
       getDefaultArtwork(localShowId),
     );
 
-    db.runSync("BEGIN TRANSACTION");
-    try {
+    db.withTransactionSync(() => {
       updateShowMetadata(localShowId, metadata);
       upsertEpisodesBulk(
         localShowId,
@@ -305,11 +300,7 @@ export async function syncShow(localShowId: number): Promise<void> {
       if (existingShow.marked_ended && (tvmazeAgrees || comingBack)) {
         setMarkedEnded(localShowId, false);
       }
-      db.runSync("COMMIT");
-    } catch (error) {
-      db.runSync("ROLLBACK");
-      throw error;
-    }
+    });
   } catch (error) {
     // Retried by the next app-wide sync whatever TVmaze's update list says —
     // e.g. a list-only show just tracked, which would otherwise wait with no
