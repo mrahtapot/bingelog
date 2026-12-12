@@ -1,7 +1,10 @@
 import * as SQLite from "expo-sqlite";
 import { MIGRATIONS } from "./migrations";
 
-export const db = SQLite.openDatabaseSync("app.db");
+// The change listener lets screens reload when data changes (useLiveReload).
+export const db = SQLite.openDatabaseSync("app.db", {
+  enableChangeListener: true,
+});
 
 /**
  * Brings the schema up to date. `PRAGMA user_version` records how many

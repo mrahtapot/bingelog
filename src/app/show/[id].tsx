@@ -3,6 +3,7 @@ import { toHeaderMenuItems } from "@/src/components/native-menu";
 import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
 import { useColors } from "@/src/hooks/use-colors";
+import { useLiveReload } from "@/src/hooks/use-live-reload";
 import { dateFromKey, hasAired, localDayKey } from "@/src/lib/airing";
 import {
   getEpisodesForShow,
@@ -32,7 +33,7 @@ import {
 import { formatYearRange } from "@/src/lib/format";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
 import { openShowSheet, showMenuItems } from "@/src/lib/show-actions";
-import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Image } from "expo-image";
 import {
@@ -398,10 +399,12 @@ export default function ShowDetailScreen() {
     }
   }, [tvmazeId, buildStateFromDb, buildWatchMap, load]);
 
-  useFocusEffect(
+  // Also catches what changes while the page is open, e.g. a sync.
+  useLiveReload(
     useCallback(() => {
       if (loadedRef.current) refreshFromDb();
     }, [refreshFromDb]),
+    ["tracked_shows", "episode_cache", "watch_events"],
   );
 
   // ─── Watch state reload ─────────────────────────────────────────────────

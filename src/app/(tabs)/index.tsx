@@ -4,6 +4,7 @@ import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
 import { Icon } from "@/src/components/icon";
 import { useColors } from "@/src/hooks/use-colors";
+import { useLiveReload } from "@/src/hooks/use-live-reload";
 import {
   type Episode,
   getNextUnwatchedEpisode,
@@ -15,7 +16,7 @@ import {
 } from "@/src/lib/database/trackedShow";
 import { addWatchEvent } from "@/src/lib/database/watchEvent";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
 
@@ -54,11 +55,12 @@ export default function WatchNextScreen() {
     }
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      loadEpisodes();
-    }, [loadEpisodes]),
-  );
+  useLiveReload(loadEpisodes, [
+    "tracked_shows",
+    "episode_cache",
+    "watch_events",
+    "user_preferences",
+  ]);
 
   const handleMarkWatched = async (episode: WatchNextEpisode) => {
     setMarking(episode.id);

@@ -2,11 +2,11 @@ import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
 import { AgendaView } from "@/src/components/upcoming/agenda-view";
 import { useColors } from "@/src/hooks/use-colors";
+import { useLiveReload } from "@/src/hooks/use-live-reload";
 import { hasAired } from "@/src/lib/airing";
 import { getUpcomingEpisodes } from "@/src/lib/database/episodeCache";
 import { getAllActiveShows } from "@/src/lib/database/trackedShow";
 import { groupByDay, type UpcomingEpisode } from "@/src/lib/upcoming";
-import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
@@ -40,11 +40,7 @@ export default function UpcomingScreen() {
     }
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      loadEpisodes();
-    }, [loadEpisodes]),
-  );
+  useLiveReload(loadEpisodes, ["tracked_shows", "episode_cache"]);
 
   const sections = useMemo(() => groupByDay(episodes), [episodes]);
 

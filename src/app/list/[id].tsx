@@ -5,6 +5,7 @@ import { ShowLink } from "@/src/components/show-link";
 import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
 import { useColors } from "@/src/hooks/use-colors";
+import { useLiveReload } from "@/src/hooks/use-live-reload";
 import {
   deleteList,
   getList,
@@ -19,12 +20,7 @@ import {
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
 import { showMenuItems } from "@/src/lib/show-actions";
 import { Image } from "expo-image";
-import {
-  router,
-  Stack,
-  useFocusEffect,
-  useLocalSearchParams,
-} from "expo-router";
+import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
@@ -59,7 +55,7 @@ export default function ListScreen() {
   }, [listId]);
 
   // Also picks up changes made in the edit and add screens.
-  useFocusEffect(load);
+  useLiveReload(load, ["lists", "list_shows", "tracked_shows"]);
 
   const openAddShows = useCallback(
     () => router.push({ pathname: "/list/add", params: { id: listId } }),

@@ -6,6 +6,7 @@ import { ShowLink } from "@/src/components/show-link";
 import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
 import { useColors } from "@/src/hooks/use-colors";
+import { useLiveReload } from "@/src/hooks/use-live-reload";
 import {
   useLibraryPreferences,
   type LibraryPreferences,
@@ -19,7 +20,7 @@ import {
 } from "@/src/lib/database/trackedShow";
 import { formatYearRange } from "@/src/lib/format";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
-import { router, Stack, useFocusEffect } from "expo-router";
+import { router, Stack } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Image } from "expo-image";
 import {
@@ -382,11 +383,7 @@ export default function LibraryScreen() {
     }
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
-      loadShows();
-    }, [loadShows]),
-  );
+  useLiveReload(loadShows, ["tracked_shows", "episode_cache", "watch_events"]);
 
   const screenWidth = Dimensions.get("window").width;
   const itemWidth = (screenWidth - 48) / 4;
