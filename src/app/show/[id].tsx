@@ -42,7 +42,11 @@ import {
   type ShowState,
   showState,
 } from "@/src/lib/show-state";
-import { useIsFocused } from "@react-navigation/native";
+import {
+  useIsFocused,
+  useNavigationState,
+  useRoute,
+} from "@react-navigation/native";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -216,6 +220,14 @@ export default function ShowDetailScreen() {
 
   const colors = useColors();
   const isFocused = useIsFocused();
+  // The ⋯ sheet (notes, lists) covers only the bottom: the backdrop is still
+  // under the status bar while it's open over this page.
+  const { key: routeKey } = useRoute();
+  const underOwnSheet = useNavigationState(
+    (state) =>
+      state.routes[state.index]?.name === "show-menu/[id]" &&
+      state.routes[state.index - 1]?.key === routeKey,
+  );
 
   const [showData, setShowData] = useState<ShowPageData | null>(null);
   const [episodes, setEpisodes] = useState<NormalizedEpisode[]>([]);
@@ -1080,9 +1092,9 @@ export default function ShowDetailScreen() {
     <ThemedView style={styles.container}>
       {header}
       {/* iOS: white over the backdrop, on its dark top fade like the header's
-          buttons; the usual once episodes scroll under. Only while focused,
-          so a screen pushed on top gets its own status bar back. */}
-      {Platform.OS === "ios" && isFocused && (
+          buttons; the usual once episodes scroll under. Only while the page
+          is showing, so a screen pushed on top gets its own status bar. */}
+      {Platform.OS === "ios" && (isFocused || underOwnSheet) && (
         <StatusBar style={pastBackdrop ? "auto" : "light"} />
       )}
       <FlatList
