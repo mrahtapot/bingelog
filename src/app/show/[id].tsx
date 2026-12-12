@@ -42,7 +42,9 @@ import {
   type ShowState,
   showState,
 } from "@/src/lib/show-state";
+import { useIsFocused } from "@react-navigation/native";
 import { Stack, useLocalSearchParams } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Image } from "expo-image";
 import {
@@ -213,6 +215,7 @@ export default function ShowDetailScreen() {
   const insets = useSafeAreaInsets();
 
   const colors = useColors();
+  const isFocused = useIsFocused();
 
   const [showData, setShowData] = useState<ShowPageData | null>(null);
   const [episodes, setEpisodes] = useState<NormalizedEpisode[]>([]);
@@ -1076,6 +1079,12 @@ export default function ShowDetailScreen() {
   return (
     <ThemedView style={styles.container}>
       {header}
+      {/* iOS: white over the backdrop, on its dark top fade like the header's
+          buttons; the usual once episodes scroll under. Only while focused,
+          so a screen pushed on top gets its own status bar back. */}
+      {Platform.OS === "ios" && isFocused && (
+        <StatusBar style={pastBackdrop ? "auto" : "light"} />
+      )}
       <FlatList
         data={flatItems}
         keyExtractor={(item) =>
