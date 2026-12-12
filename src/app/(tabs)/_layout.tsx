@@ -3,6 +3,7 @@ import React from "react";
 import { Platform } from "react-native";
 
 import { useColors } from "@/src/hooks/use-colors";
+import { hasLiquidGlass } from "@/src/lib/platform";
 
 /**
  * Before iOS 26, the tab bar's scroll-edge appearance is built with no
@@ -10,8 +11,7 @@ import { useColors } from "@/src/hooks/use-colors";
  * liquid glass bar brings its own background and Android's is already opaque,
  * so only the older iOS bar needs an explicit material.
  */
-const needsOpaqueTabBar =
-  Platform.OS === "ios" && parseInt(String(Platform.Version), 10) < 26;
+const needsOpaqueTabBar = Platform.OS === "ios" && !hasLiquidGlass;
 
 export default function TabLayout() {
   const colors = useColors();

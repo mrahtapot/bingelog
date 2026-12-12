@@ -33,6 +33,7 @@ import {
 } from "@/src/lib/database/watchEvent";
 import { formatYearRange } from "@/src/lib/format";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
+import { hasLiquidGlass } from "@/src/lib/platform";
 import { openShowSheet, showMenuItems } from "@/src/lib/show-actions";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -109,9 +110,6 @@ type FlatItem = SeasonFlatItem | EpisodeFlatItem;
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const BACKDROP_HEIGHT = 230;
-
-const hasGlassButtons =
-  Platform.OS === "ios" && parseInt(String(Platform.Version), 10) >= 26;
 
 const TRACKING_LABELS: Record<TrackingState, string> = {
   active: "Watching",
@@ -980,21 +978,23 @@ export default function ShowDetailScreen() {
   // iOS: a transparent native header over the backdrop, with the ⋯ actions
   // as a native menu. Android has no header menus, and a transparent header
   // wouldn't stay legible over the episodes: a plain one, and the ⋯ sheet.
+  // What doesn't change is set in the root layout (SHOW_PAGE_OPTIONS).
   const name = showData?.name ?? "";
   const header = (
     <Stack.Screen
       options={{
-        title: Platform.OS === "ios" ? "" : name,
-        headerTransparent: Platform.OS === "ios",
-        // iOS 26+ draws header buttons as glass, legible anywhere. Before
-        // that they're white over the backdrop (on its top fade), and get
-        // the usual blurred bar once the episodes scroll beneath them.
+        ...(Platform.OS === "android" && { title: name }),
+        // Before iOS 26, the buttons are white over the backdrop (on its top
+        // fade), and get the usual blurred bar once the episodes scroll
+        // beneath them.
         ...(Platform.OS === "ios" &&
-          !hasGlassButtons &&
+          !hasLiquidGlass &&
           (pastBackdrop
-            ? { headerBlurEffect: "systemChromeMaterial" as const }
-            : { headerTintColor: "#fff" })),
-        headerShadowVisible: false,
+            ? {
+                headerBlurEffect: "systemChromeMaterial" as const,
+                headerTintColor: undefined,
+              }
+            : { headerBlurEffect: undefined, headerTintColor: "#fff" })),
         unstable_headerRightItems: () => [
           ...(syncing
             ? [

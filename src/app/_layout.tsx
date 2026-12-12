@@ -4,6 +4,7 @@ import {
   dismissDeliveredNotifications,
   refreshEpisodeNotifications,
 } from "@/src/lib/notifications";
+import { hasLiquidGlass } from "@/src/lib/platform";
 import {
   DarkTheme,
   DefaultTheme,
@@ -12,7 +13,7 @@ import {
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import "react-native-reanimated";
 
 import { useColorScheme } from "@/src/hooks/use-color-scheme";
@@ -32,6 +33,20 @@ const SHEET_OPTIONS = {
   sheetAllowedDetents: "fitToContents",
   sheetGrabberVisible: true,
   headerShown: false,
+} as const;
+
+/**
+ * The show page's header — set here, not in the page, so it's in place from
+ * the first frame instead of flashing the default opaque bar. On iOS it's
+ * transparent over the backdrop, with white buttons before iOS 26 (whose
+ * glass buttons are legible anywhere). The page adds what changes: its title
+ * on Android, the buttons, and a blurred bar once the episodes scroll under.
+ */
+const SHOW_PAGE_OPTIONS = {
+  title: "",
+  headerTransparent: Platform.OS === "ios",
+  headerShadowVisible: false,
+  ...(Platform.OS === "ios" && !hasLiquidGlass && { headerTintColor: "#fff" }),
 } as const;
 
 /** How often an app left open checks whether a sync is due. */
@@ -107,6 +122,7 @@ export default function RootLayout() {
           previous screen's route name, like "(tabs)". */}
       <Stack screenOptions={{ headerBackButtonDisplayMode: "minimal" }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="show/[id]" options={SHOW_PAGE_OPTIONS} />
         <Stack.Screen name="library-options" options={SHEET_OPTIONS} />
         <Stack.Screen name="show-menu/[id]" options={SHEET_OPTIONS} />
       </Stack>
