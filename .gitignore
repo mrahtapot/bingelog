@@ -30,8 +30,13 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
+# local env files (.env holds the TMDB token)
+.env
 .env*.local
+
+# personal data: watch-history backups and exported databases
+bingelog-backup-*/
+*.db
 
 # typescript
 *.tsbuildinfo

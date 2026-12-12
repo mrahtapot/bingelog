@@ -1,0 +1,215 @@
+import { airedSql, airsAtOrderSql, upcomingSql } from "../airing";
+import { DatabaseError } from "../errors";
+import { db } from "./db";
+import { getLastWatchedEpisode } from "./watchEvent";
+
+export type Episode = {
+  id: number;
+  show_id: number;
+  tvmaze_id: number;
+  season_number: number;
+  season_name: string | null;
+  episode_number: number;
+  name: string | null;
+  /** ISO timestamp, or a bare `YYYY-MM-DD` when the air time is unknown. */
+  airs_at: string | null;
+  image_url: string | null;
+  runtime: number | null;
+};
+
+/** Specials are filed as season 0, numbered in air order (see sync.ts). */
+export const SPECIALS_SEASON = 0;
+
+/**
+ * SQL predicate: a real numbered season, not specials. Specials are optional
+ * extras, so they never gate progress, Watch Next, or the upcoming list.
+ */
+const regularSeasonSql = (alias: string) =>
+  `${alias}.season_number > ${SPECIALS_SEASON}`;
+
+/**
+ * SQL predicate: a watch event exists for this `episode_cache` row. Builds
+ * query text only — it runs nothing on its own.
+ */
+const watchedSql = (alias: string) =>
+  `EXISTS (
+     SELECT 1
+     FROM watch_events we
+     WHERE we.show_id = ${alias}.show_id
+       AND we.season_number = ${alias}.season_number
+       AND we.episode_number = ${alias}.episode_number
+   )`;
+
+export function getEpisodesForShow(showId: number): Episode[] {
+  return db.getAllSync<Episode>(
+    `SELECT * FROM episode_cache
+     WHERE show_id = ?
+     ORDER BY season_number ASC, episode_number ASC`,
+    [showId],
+  );
+}
+
+export function getEpisode(
+  showId: number,
+  seasonNumber: number,
+  episodeNumber: number,
+): Episode | null {
+  return db.getFirstSync<Episode>(
+    `SELECT * FROM episode_cache 
+     WHERE show_id = ? AND season_number = ? AND episode_number = ?`,
+    [showId, seasonNumber, episodeNumber],
+  );
+}
+
+export function upsertEpisodeFromApi(ep: Omit<Episode, "id">) {
+  try {
+    db.runSync(
+      `
+      INSERT INTO episode_cache (
+        show_id, tvmaze_id, season_number, season_name,
+        episode_number, name, airs_at, image_url, runtime
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(show_id, season_number, episode_number) DO UPDATE SET
+        tvmaze_id = excluded.tvmaze_id,
+        season_name = excluded.season_name,
+        name = excluded.name,
+        airs_at = excluded.airs_at,
+        image_url = excluded.image_url,
+        runtime = excluded.runtime
+      `,
+      [
+        ep.show_id,
+        ep.tvmaze_id,
+        ep.season_number,
+        ep.season_name,
+        ep.episode_number,
+        ep.name,
+        ep.airs_at,
+        ep.image_url,
+        ep.runtime,
+      ],
+    );
+  } catch (error) {
+    throw new DatabaseError(
+      `Failed to upsert episode S${ep.season_number.toString().padStart(2, "0")}E${ep.episode_number.toString().padStart(2, "0")} "${ep.name}" for show ID ${ep.show_id}`,
+      "upsertEpisodeFromApi",
+      error,
+    );
+  }
+}
+
+export function upsertEpisodesBulk(
+  showId: number,
+  episodes: Omit<Episode, "id">[],
+) {
+  if (episodes.length === 0) return;
+
+  db.runSync(`DELETE FROM episode_cache WHERE show_id = ?`, [showId]);
+  for (const ep of episodes) {
+    upsertEpisodeFromApi(ep);
+  }
+}
+
+export function getNextUnwatchedEpisode(
+  showId: number,
+  /**
+   * Skipped episodes are unwatched ones before the last episode watched.
+   * Included, the earliest unwatched episode comes first; left out, Watch
+   * Next carries on after the last watched one and never counts them.
+   */
+  { includeSkipped = false }: { includeSkipped?: boolean } = {},
+):
+  | (Episode & {
+      unwatched_count: number;
+    })
+  | null {
+  // Including skipped episodes just means starting from the very beginning.
+  const start = includeSkipped ? null : getLastWatchedEpisode(showId);
+  const seasonNumber = start?.season_number ?? -1;
+  const episodeNumber = start?.episode_number ?? 0;
+  const afterStartSql = (alias: string) =>
+    `(${alias}.season_number > ? OR (${alias}.season_number = ? AND ${alias}.episode_number > ?))`;
+
+  // Unaired episodes are excluded from the suggestion and from its
+  // "+N more unwatched" count alike — they can't be watched yet.
+  return db.getFirstSync<
+    Episode & {
+      unwatched_count: number;
+    }
+  >(
+    `SELECT
+       ec.*,
+       (SELECT COUNT(*)
+        FROM episode_cache ec2
+        WHERE ec2.show_id = ec.show_id
+          AND ${regularSeasonSql("ec2")}
+          AND ${airedSql("ec2")}
+          AND ${afterStartSql("ec2")}
+          AND NOT ${watchedSql("ec2")}) as unwatched_count
+     FROM episode_cache ec
+     WHERE ec.show_id = ?
+       AND ${regularSeasonSql("ec")}
+       AND ${airedSql("ec")}
+       AND ${afterStartSql("ec")}
+       AND NOT ${watchedSql("ec")}
+     ORDER BY ec.season_number ASC, ec.episode_number ASC
+     LIMIT 1`,
+    [
+      seasonNumber,
+      seasonNumber,
+      episodeNumber,
+      showId,
+      seasonNumber,
+      seasonNumber,
+      episodeNumber,
+    ],
+  );
+}
+
+export function getUpcomingEpisodes(
+  showIds: number[],
+  /** Skip episodes already logged — an episode can be marked before it airs. */
+  { excludeWatched = false }: { excludeWatched?: boolean } = {},
+): Episode[] {
+  if (showIds.length === 0) return [];
+
+  const placeholders = showIds.map(() => "?").join(",");
+
+  return db.getAllSync<Episode>(
+    `SELECT ec.*
+     FROM episode_cache ec
+     WHERE ec.show_id IN (${placeholders})
+       AND ${regularSeasonSql("ec")}
+       AND ${upcomingSql("ec")}
+       ${excludeWatched ? `AND NOT ${watchedSql("ec")}` : ""}
+     ORDER BY ${airsAtOrderSql("ec")}`,
+    showIds,
+  );
+}
+
+/**
+ * How far through a show the viewer is, measured against aired episodes of
+ * regular seasons only — so being caught up on an ongoing season reads as
+ * complete, and specials never hold "up to date" out of reach.
+ */
+export function getAiredProgress(showId: number): {
+  airedCount: number;
+  watchedCount: number;
+} {
+  const row = db.getFirstSync<{ airedCount: number; watchedCount: number }>(
+    `SELECT
+       COUNT(*) AS airedCount,
+       COUNT(CASE WHEN ${watchedSql("ec")} THEN 1 END) AS watchedCount
+     FROM episode_cache ec
+     WHERE ec.show_id = ?
+       AND ${regularSeasonSql("ec")}
+       AND ${airedSql("ec")}`,
+    [showId],
+  );
+
+  return {
+    airedCount: row?.airedCount ?? 0,
+    watchedCount: row?.watchedCount ?? 0,
+  };
+}

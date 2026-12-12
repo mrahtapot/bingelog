@@ -1,0 +1,152 @@
+import * as Notifications from "expo-notifications";
+import { Platform } from "react-native";
+import { dateFromKey } from "./airing";
+import { getUpcomingEpisodes } from "./database/episodeCache";
+import { getAllActiveShows } from "./database/trackedShow";
+import { groupByDay, type UpcomingEpisode } from "./upcoming";
+
+/** Local hour at which the daily digest fires. */
+const NOTIFICATION_HOUR = 10;
+
+/**
+ * iOS keeps only the soonest 64 pending local notifications and silently drops
+ * the rest, so we schedule at most that many and top up on every app open.
+ */
+const MAX_SCHEDULED = 64;
+
+/** Show names listed by name before collapsing into "and N more". */
+const MAX_NAMED_SHOWS = 3;
+
+const ANDROID_CHANNEL_ID = "episode-releases";
+
+/** The pieces of an episode the digest text needs. */
+type NotifiableEpisode = {
+  showName: string;
+  seasonNumber: number;
+  episodeNumber: number;
+};
+
+/**
+ * "A", "A and B", "A, B and C", "A, B, C and 2 more" — capped at
+ * `MAX_NAMED_SHOWS` so the body stays readable in a notification banner.
+ */
+function formatShowList(names: string[]): string {
+  const listed = names.slice(0, MAX_NAMED_SHOWS);
+  const remaining = names.length - listed.length;
+
+  if (remaining > 0) return `${listed.join(", ")} and ${remaining} more`;
+  if (listed.length === 1) return listed[0];
+  return `${listed.slice(0, -1).join(", ")} and ${listed.at(-1)}`;
+}
+
+/**
+ * The digest for a single day. Grouped by show, so a show dropping a whole
+ * season counts once; a lone episode gets named outright.
+ */
+export function buildDayNotification(episodes: NotifiableEpisode[]): {
+  title: string;
+  body: string;
+} {
+  const names = [...new Set(episodes.map((episode) => episode.showName))];
+
+  if (names.length === 1) {
+    const [episode] = episodes;
+    return episodes.length === 1
+      ? {
+          title: "New episode today",
+          body: `${episode.showName} S${episode.seasonNumber
+            .toString()
+            .padStart(2, "0")}E${episode.episodeNumber
+            .toString()
+            .padStart(2, "0")} is out today`,
+        }
+      : {
+          title: "New episodes today",
+          body: `${episode.showName} has ${episodes.length} new episodes today`,
+        };
+  }
+
+  return {
+    title: "New episodes today",
+    body: `${formatShowList(names)} have new episodes today`,
+  };
+}
+
+/**
+ * Clears already-delivered digests from the notification tray. Once you're in
+ * the app you can see what's new, so leaving them piled up serves no purpose.
+ */
+export async function dismissDeliveredNotifications(): Promise<void> {
+  await Notifications.dismissAllNotificationsAsync();
+}
+
+async function hasPermission(): Promise<boolean> {
+  const existing = await Notifications.getPermissionsAsync();
+  if (existing.granted) return true;
+  // Only prompt when the OS still allows it; a denied permission returns
+  // canAskAgain: false and re-requesting is a no-op.
+  if (!existing.canAskAgain) return false;
+
+  const requested = await Notifications.requestPermissionsAsync();
+  return requested.granted;
+}
+
+function toNotifiable(episode: UpcomingEpisode): NotifiableEpisode {
+  return {
+    showName: episode.show.name,
+    seasonNumber: episode.season_number,
+    episodeNumber: episode.episode_number,
+  };
+}
+
+/**
+ * Rebuilds every pending release notification from the current cache.
+ *
+ * Each day's text is baked in at scheduling time, so the OS can deliver it
+ * without the app running — no background execution, which iOS never
+ * guarantees. Cheap enough to redo wholesale rather than diff.
+ */
+export async function refreshEpisodeNotifications(): Promise<void> {
+  if (!(await hasPermission())) return;
+
+  if (Platform.OS === "android") {
+    await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
+      name: "Episode releases",
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+  }
+
+  await Notifications.cancelAllScheduledNotificationsAsync();
+
+  const shows = getAllActiveShows();
+  const showsById = new Map(shows.map((show) => [show.id, show]));
+  const episodes = getUpcomingEpisodes(
+    shows.map((show) => show.id),
+    { excludeWatched: true },
+  ).map((episode) => ({ ...episode, show: showsById.get(episode.show_id)! }));
+
+  const now = new Date();
+  const days = groupByDay(episodes)
+    .map((day) => {
+      const fireAt = dateFromKey(day.date);
+      fireAt.setHours(NOTIFICATION_HOUR, 0, 0, 0);
+      return { ...day, fireAt };
+    })
+    // Today's slot may already have passed; there's no point scheduling it.
+    // Episodes arrive air-date ascending, so this keeps the soonest 64.
+    .filter((day) => day.fireAt > now)
+    .slice(0, MAX_SCHEDULED);
+
+  for (const day of days) {
+    const { title, body } = buildDayNotification(day.data.map(toNotifiable));
+
+    await Notifications.scheduleNotificationAsync({
+      content: { title, body },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: day.fireAt,
+        channelId: ANDROID_CHANNEL_ID,
+      },
+    });
+  }
+}
