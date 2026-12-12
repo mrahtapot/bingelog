@@ -163,7 +163,9 @@ export function Draggable<T extends DraggableItem>({
       getBasePosition(draggedId, finalIndex).setValue(target);
       getDragPosition(draggedId).setValue({ x: 0, y: 0 });
     });
-    onReorderRef.current(orderRef.current);
+    // Only the dragged item ever moves, so back in its own slot means the
+    // order is as it was — a tap, or a drag that changed its mind.
+    if (finalIndex !== startIndex) onReorderRef.current(orderRef.current);
   };
 
   // Created once per item id and cached, so an in-flight gesture is never
