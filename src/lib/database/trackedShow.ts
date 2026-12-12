@@ -9,7 +9,7 @@ export type ShowMetadata = {
   /**
    * Set once TMDB's artwork is in `poster_url` / `backdrop_url`. Null when
    * TMDB doesn't have the show or couldn't be reached — the artwork is then
-   * TVmaze's, and the next app-open sync tries TMDB again.
+   * TVmaze's, and the scheduled artwork refresh tries TMDB again.
    */
   tmdb_id: number | null;
   name: string;
@@ -309,6 +309,30 @@ export function clearSettledEndedMarks() {
   db.runSync(
     `UPDATE tracked_shows SET marked_ended = 0
      WHERE marked_ended = 1 AND status = 'Ended'`,
+  );
+}
+
+export type ArtworkRefreshCandidate = ShowArtwork &
+  Pick<
+    TrackedShow,
+    "id" | "tvmaze_id" | "name" | "status" | "tracking_state"
+  > & {
+    in_list: 0 | 1;
+  };
+
+/**
+ * Every show with its default artwork and TVmaze's own status — neither the
+ * user's picks nor their "ended" mark applied, unlike the other readers.
+ */
+export function getArtworkRefreshCandidates(): ArtworkRefreshCandidate[] {
+  return db.getAllSync<ArtworkRefreshCandidate>(
+    `
+    SELECT id, tvmaze_id, tmdb_id, name, status, tracking_state,
+      poster_url, backdrop_url,
+      EXISTS (SELECT 1 FROM list_shows WHERE show_id = tracked_shows.id)
+        AS in_list
+    FROM tracked_shows
+    `,
   );
 }
 

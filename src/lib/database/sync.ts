@@ -16,8 +16,11 @@ import {
 } from "./episodeCache";
 import { getPreference, setPreference } from "./preferences";
 import {
+  type ArtworkRefreshCandidate,
   clearSettledEndedMarks,
   getAllTrackedShows,
+  getArtworkRefreshCandidates,
+  getDefaultArtwork,
   getShowById,
   getShowByTvmazeId,
   markShowStale,
@@ -117,7 +120,7 @@ function pickBackdrop(images: TvmazeShowImage[]): string | null {
  * TMDB's main poster and backdrop, which come in small sizes (see images.ts).
  * TVmaze's stand in for whatever TMDB lacks, and for all of it when TMDB
  * doesn't have the show or can't be reached — then `tmdb_id` stays null, so
- * the next app-open sync tries again.
+ * the artwork refresh tries again (see refreshArtwork).
  */
 async function fetchArtwork(
   show: TvmazeShowWithEmbeds,
@@ -259,9 +262,15 @@ export async function syncShow(localShowId: number): Promise<void> {
       existingShow.tmdb_id,
     );
 
+    // TMDB unreachable leaves TVmaze's artwork in `metadata`; TMDB's, once
+    // stored, stays until the artwork refresh can replace it.
+    const tmdbFailed =
+      metadata.tmdb_id === null && existingShow.tmdb_id !== null;
+    const artwork = tmdbFailed ? getDefaultArtwork(localShowId) : metadata;
+
     db.runSync("BEGIN TRANSACTION");
     try {
-      updateShowMetadata(localShowId, metadata);
+      updateShowMetadata(localShowId, { ...metadata, ...artwork });
       upsertEpisodesBulk(
         localShowId,
         episodes.map((ep) => ({ ...ep, show_id: localShowId })),
@@ -383,23 +392,113 @@ async function syncChangedShows(): Promise<SyncResults | null> {
     }
   }
 
-  // Shows still on TVmaze artwork — from before TMDB was used, or whose TMDB
-  // lookup failed — get TMDB's without re-fetching their episodes. Once a
-  // show has a TMDB ID it's never looked up here again.
-  const withoutTmdb = shows.filter(
-    (show) => show.tmdb_id === null && !staleShows.includes(show),
-  );
-  for (const show of withoutTmdb) {
-    try {
-      // For its IMDb/TheTVDB IDs, which is how TMDB finds the show.
-      const tvmazeShow = await getShow(show.tvmaze_id);
-      setShowArtwork(show.id, await fetchArtwork(tvmazeShow, null));
-    } catch (error) {
-      console.warn(`Failed to fetch artwork for ${show.name}:`, error);
-    }
-  }
+  await refreshArtwork(new Set(staleShows.map((show) => show.id)));
 
   setPreference(LAST_SYNC_KEY, startedAt);
 
   return results;
+}
+
+// ─── Artwork refresh ─────────────────────────────────────────────────────────
+
+/** When the daily and weekly artwork passes last ran, as epoch ms. */
+const ARTWORK_DAILY_KEY = "artwork_refreshed_daily_at";
+const ARTWORK_WEEKLY_KEY = "artwork_refreshed_weekly_at";
+
+/**
+ * Up to this many shows that haven't ended get their artwork checked on every
+ * sync; past it, once a day.
+ */
+const EVERY_SYNC_ARTWORK_LIMIT = 100;
+
+/** TMDB requests in flight at once (TVmaze ones queue on their own). */
+const ARTWORK_CONCURRENCY = 4;
+
+/**
+ * Default artwork mostly comes from TMDB, whose changes never put a show on
+ * TVmaze's update list — so it's refreshed on a schedule of its own: shows
+ * that haven't ended on every sync (once a day past a hundred of them), shows
+ * kept only for a list once a day, ended ones once a week. "Ended" is TVmaze's
+ * word, not the user's mark, which a renewal can still prove wrong. Shows
+ * synced this run already have fresh artwork; custom artwork is a separate
+ * column and never touched.
+ */
+async function refreshArtwork(alreadySynced: ReadonlySet<number>) {
+  const now = Date.now();
+  const dailyDue = now - getPreference<number>(ARTWORK_DAILY_KEY, 0) >= DAY_MS;
+  const weeklyDue =
+    now - getPreference<number>(ARTWORK_WEEKLY_KEY, 0) >= 7 * DAY_MS;
+
+  const candidates = getArtworkRefreshCandidates().filter(
+    (show) => !alreadySynced.has(show.id),
+  );
+  const inLibrary = candidates.filter(
+    (show) => show.tracking_state !== "not_tracking",
+  );
+  const notEnded = inLibrary.filter((show) => show.status !== "Ended");
+
+  const due = [
+    ...(notEnded.length <= EVERY_SYNC_ARTWORK_LIMIT || dailyDue
+      ? notEnded
+      : []),
+    ...(dailyDue
+      ? candidates.filter(
+          (show) => show.tracking_state === "not_tracking" && show.in_list,
+        )
+      : []),
+    ...(weeklyDue ? inLibrary.filter((show) => show.status === "Ended") : []),
+  ];
+
+  await forEachConcurrently(due, ARTWORK_CONCURRENCY, async (show) => {
+    try {
+      const artwork = await fetchCurrentArtwork(show);
+      const changed =
+        artwork.tmdb_id !== show.tmdb_id ||
+        artwork.poster_url !== show.poster_url ||
+        artwork.backdrop_url !== show.backdrop_url;
+      if (changed) setShowArtwork(show.id, artwork);
+    } catch (error) {
+      console.warn(`Failed to refresh artwork for ${show.name}:`, error);
+    }
+  });
+
+  if (dailyDue) setPreference(ARTWORK_DAILY_KEY, now);
+  if (weeklyDue) setPreference(ARTWORK_WEEKLY_KEY, now);
+}
+
+/**
+ * The show's default artwork as it is now. With a TMDB ID that's one TMDB
+ * request, keeping what's stored for anything TMDB lacks; without one, the
+ * show is looked up on TMDB again through its TVmaze IDs, falling back to
+ * TVmaze's artwork.
+ */
+async function fetchCurrentArtwork(
+  show: ArtworkRefreshCandidate,
+): Promise<ShowArtwork> {
+  if (show.tmdb_id === null) {
+    return fetchArtwork(await getShow(show.tvmaze_id), null);
+  }
+  const { poster_path, backdrop_path } = await getTmdbArtwork(show.tmdb_id);
+  return {
+    tmdb_id: show.tmdb_id,
+    poster_url: poster_path ? tmdbImageUrl(poster_path) : show.poster_url,
+    backdrop_url: backdrop_path
+      ? tmdbImageUrl(backdrop_path)
+      : show.backdrop_url,
+  };
+}
+
+/** Runs `task` over `items`, at most `limit` at a time. */
+async function forEachConcurrently<T>(
+  items: readonly T[],
+  limit: number,
+  task: (item: T) => Promise<void>,
+) {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) await task(items[next++]);
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, worker),
+  );
 }
