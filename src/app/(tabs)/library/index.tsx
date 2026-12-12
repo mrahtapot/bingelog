@@ -20,6 +20,7 @@ import {
 } from "@/src/lib/database/trackedShow";
 import { formatYearRange } from "@/src/lib/format";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
+import { showState } from "@/src/lib/show-state";
 import { router, Stack } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Image } from "expo-image";
@@ -124,16 +125,10 @@ function renderProgressBorder(
   );
 }
 
+/** A show's group — its state, which can't be "not-tracking" here. */
 function classifyShow(show: ShowWithProgress): ShowCategory {
-  if (show.tracking_state === "later") return "later";
-  if (show.tracking_state === "stopped") return "stopped";
-  if (show.tracking_state === "casual") return "casual";
-  const allWatched = show.progress === 1 && show.airedCount > 0;
-  if (!allWatched) return "watching";
-  if (show.status === "Running" || show.status === "In Development")
-    return "up-to-date-renewed";
-  if (show.status === "To Be Determined") return "up-to-date-pending";
-  return "finished";
+  // loadShows leaves out untracked shows.
+  return showState(show.tracking_state, show.status, show) as ShowCategory;
 }
 
 /**

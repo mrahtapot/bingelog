@@ -5,6 +5,7 @@ import {
   type ShowCategory,
   type SortOrder,
 } from "@/src/hooks/use-library-preferences";
+import { SHOW_STATE_LABELS } from "@/src/lib/show-state";
 import { useEffect, useRef, useState } from "react";
 import {
   Animated,
@@ -20,14 +21,8 @@ import { ThemedText } from "../themed-text";
 import { ThemedView } from "../themed-view";
 
 export const CATEGORY_LABELS: Record<ShowCategory, string> = {
+  ...SHOW_STATE_LABELS,
   favorite: "Favorites",
-  watching: "Watching",
-  "up-to-date-renewed": "Up-To-Date (Renewed)",
-  "up-to-date-pending": "Up-To-Date (Pending)",
-  later: "Later",
-  finished: "Finished",
-  stopped: "Stopped",
-  casual: "Casual",
 };
 
 const VIEW_OPTIONS: {

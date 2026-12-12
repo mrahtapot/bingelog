@@ -35,6 +35,12 @@ import { formatYearRange } from "@/src/lib/format";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
 import { hasLiquidGlass } from "@/src/lib/platform";
 import { openShowSheet, showMenuItems } from "@/src/lib/show-actions";
+import {
+  type AiredProgress,
+  SHOW_STATE_LABELS,
+  type ShowState,
+  showState,
+} from "@/src/lib/show-state";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Image } from "expo-image";
@@ -110,14 +116,6 @@ type FlatItem = SeasonFlatItem | EpisodeFlatItem;
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const BACKDROP_HEIGHT = 230;
-
-const TRACKING_LABELS: Record<TrackingState, string> = {
-  active: "Watching",
-  casual: "Casual",
-  later: "Watch Later",
-  stopped: "Stopped",
-  not_tracking: "Not Tracking",
-};
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -812,6 +810,24 @@ export default function ShowDetailScreen() {
 
   // ─── List header (show info) ─────────────────────────────────────────────
 
+  // Counted as Library counts it: aired episodes of the regular seasons.
+  const progress = useMemo<AiredProgress>(() => {
+    const aired = episodes.filter(
+      (ep) =>
+        ep.seasonNumber !== SPECIALS_SEASON &&
+        showData !== null &&
+        hasAired(ep.airsAt, showData.status),
+    );
+    return {
+      airedCount: aired.length,
+      watchedCount: aired.filter((ep) => watchMap.has(ep.tvmazeId)).length,
+    };
+  }, [episodes, watchMap, showData]);
+
+  const state: ShowState = showData?.trackingState
+    ? showState(showData.trackingState, showData.status, progress)
+    : "not-tracking";
+
   const renderListHeader = () => {
     if (!showData) return null;
 
@@ -879,19 +895,18 @@ export default function ShowDetailScreen() {
                 {showData.status}
               </ThemedText>
             </View>
-            {showData.trackingState ? (
-              <View style={[styles.badge, { backgroundColor: colors.fill }]}>
-                <ThemedText style={[styles.badgeText, { color: colors.tint }]}>
-                  {TRACKING_LABELS[showData.trackingState]}
-                </ThemedText>
-              </View>
-            ) : (
-              <View style={[styles.badge, { backgroundColor: colors.fill }]}>
-                <ThemedText style={[styles.badgeText, { color: colors.icon }]}>
-                  Not Tracking
-                </ThemedText>
-              </View>
-            )}
+            <View style={[styles.badge, { backgroundColor: colors.fill }]}>
+              <ThemedText
+                style={[
+                  styles.badgeText,
+                  {
+                    color: state === "not-tracking" ? colors.icon : colors.tint,
+                  },
+                ]}
+              >
+                {SHOW_STATE_LABELS[state]}
+              </ThemedText>
+            </View>
           </View>
 
           {metaParts.length > 0 && (

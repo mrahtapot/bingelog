@@ -1,18 +1,15 @@
 import { getPreference, setPreference } from "@/src/lib/database/preferences";
+import type { ShowState } from "@/src/lib/show-state";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 
 export type SortOrder = "alphabetical" | "last-watched" | "first-watched";
 
-export type ShowCategory =
-  | "favorite"
-  | "watching"
-  | "up-to-date-renewed"
-  | "up-to-date-pending"
-  | "finished"
-  | "later"
-  | "stopped"
-  | "casual";
+/**
+ * Library's groups: one per show state (it holds no untracked shows), plus
+ * Favorites, where a show also appears in its own state's group.
+ */
+export type ShowCategory = "favorite" | Exclude<ShowState, "not-tracking">;
 
 export type LibraryView = "grid" | "list";
 
