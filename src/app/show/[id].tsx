@@ -738,7 +738,7 @@ export default function ShowDetailScreen() {
                 style={[styles.episodeMetaText, { color: colors.icon }]}
               >
                 {dateFromKey(localDayKey(episode.airsAt)).toLocaleDateString(
-                  "en-US",
+                  undefined,
                   {
                     month: "short",
                     day: "numeric",

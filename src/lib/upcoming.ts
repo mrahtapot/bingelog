@@ -30,14 +30,17 @@ export function groupByDay(episodes: UpcomingEpisode[]): DaySection[] {
   return sections;
 }
 
-/** "Today", "Tomorrow", "Fri, Jul 31" — and a year once it's a different one. */
+/**
+ * "Today", "Tomorrow", "Fri, Jul 31" — and a year once it's a different one.
+ * Dates follow the device's locale, so "Fr., 31. Juli" in German.
+ */
 export function formatDayLabel(key: string): string {
   const today = todayKey();
   if (key === today) return "Today";
   if (key === addDays(today, 1)) return "Tomorrow";
 
   const date = dateFromKey(key);
-  return date.toLocaleDateString("en-US", {
+  return date.toLocaleDateString(undefined, {
     weekday: "short",
     month: "short",
     day: "numeric",
