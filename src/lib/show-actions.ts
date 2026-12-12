@@ -14,6 +14,7 @@ import {
   type TrackedShow,
   type TrackingState,
 } from "./database/trackedShow";
+import { SHOW_STATE_LABELS } from "./show-state";
 
 /**
  * What a show's ⋯ actions do — shared by the ⋯ sheet (Android, and the
@@ -72,11 +73,16 @@ export function markPreviousSubtitle(choice: MarkPreviousChoice) {
     : "Now never marks them";
 }
 
+/**
+ * The Status submenu is a picker, ✓ on the current state, so it names states
+ * as Library and the show page's badge do. Buttons that change the state (the
+ * Android sheet's, the show page's) say what they do instead: "Watch Later".
+ */
 const STATUSES: { state: TrackingState; label: string; icon: IconName }[] = [
-  { state: "active", label: "Watching", icon: "continue" },
-  { state: "casual", label: "Watching Casually", icon: "casual" },
-  { state: "later", label: "Watch Later", icon: "later" },
-  { state: "stopped", label: "Stopped", icon: "stop" },
+  { state: "active", label: SHOW_STATE_LABELS.watching, icon: "continue" },
+  { state: "casual", label: SHOW_STATE_LABELS.casual, icon: "casual" },
+  { state: "later", label: SHOW_STATE_LABELS.later, icon: "later" },
+  { state: "stopped", label: SHOW_STATE_LABELS.stopped, icon: "stop" },
 ];
 
 /**
