@@ -49,18 +49,6 @@ export function getEpisodesForShow(showId: number): Episode[] {
   );
 }
 
-export function getEpisode(
-  showId: number,
-  seasonNumber: number,
-  episodeNumber: number,
-): Episode | null {
-  return db.getFirstSync<Episode>(
-    `SELECT * FROM episode_cache 
-     WHERE show_id = ? AND season_number = ? AND episode_number = ?`,
-    [showId, seasonNumber, episodeNumber],
-  );
-}
-
 export function upsertEpisodeFromApi(ep: Omit<Episode, "id">) {
   try {
     db.runSync(

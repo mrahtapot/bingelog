@@ -90,21 +90,6 @@ export async function getEpisodes(tvmazeId: number) {
 }
 
 // -----------------------------
-// TVmaze ID for a TheTVDB show ID, or null when TVmaze doesn't know it
-// -----------------------------
-export async function lookupShowIdByTvdb(tvdbId: number) {
-  try {
-    const show = await tvmazeFetch<{ id: number }>("/lookup/shows", {
-      thetvdb: tvdbId,
-    });
-    return show.id;
-  } catch (error) {
-    if (error instanceof ApiError && error.statusCode === 404) return null;
-    throw error;
-  }
-}
-
-// -----------------------------
 // Shows changed within the window, keyed by TVmaze ID
 // -----------------------------
 export async function getUpdates(since: "day" | "week" | "month") {
