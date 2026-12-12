@@ -25,7 +25,6 @@ const ICONS = {
   favorite: { ios: "heart", android: "favorite_border" },
   favoriteFill: { ios: "heart.fill", android: "favorite" },
   flag: { ios: "flag", android: "flag" },
-  forward: { ios: "forward", android: "fast_forward" },
   grid: { ios: "square.grid.2x2", android: "grid_view" },
   header: { ios: "photo.on.rectangle", android: "panorama" },
   import: { ios: "square.and.arrow.down", android: "download" },
@@ -39,6 +38,7 @@ const ICONS = {
   settings: { ios: "gearshape", android: "settings" },
   skip: { ios: "forward.end", android: "skip_next" },
   stop: { ios: "stop.circle", android: "stop_circle" },
+  unflag: { ios: "flag.slash", android: "outlined_flag" },
 } as const satisfies Record<string, { ios: SFSymbol; android: AndroidSymbol }>;
 
 export type IconName = keyof typeof ICONS;

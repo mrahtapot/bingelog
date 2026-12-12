@@ -139,8 +139,8 @@ export function showMenuItems(
         ...(canMarkEnded(show)
           ? [
               {
-                label: show.marked_ended ? "Mark as Ongoing" : "Mark as Ended",
-                icon: show.marked_ended ? "forward" : "flag",
+                label: show.marked_ended ? "Unmark as Ended" : "Mark as Ended",
+                icon: show.marked_ended ? "unflag" : "flag",
                 onPress: then(() =>
                   setMarkedEnded(show.id, !show.marked_ended),
                 ),

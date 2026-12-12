@@ -257,8 +257,8 @@ export function ShowMenu({
             )}
           {canMarkEnded(show) &&
             row(
-              show.marked_ended === 1 ? "Mark as Ongoing" : "Mark as Ended",
-              show.marked_ended === 1 ? "forward" : "flag",
+              show.marked_ended === 1 ? "Unmark as Ended" : "Mark as Ended",
+              show.marked_ended === 1 ? "unflag" : "flag",
               () => {
                 setMarkedEnded(show.id, show.marked_ended !== 1);
                 close();
