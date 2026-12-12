@@ -8,13 +8,7 @@ import {
 } from "@/src/lib/database/lists";
 import { getShowById } from "@/src/lib/database/trackedShow";
 import { useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from "react-native";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Icon } from "../icon";
 import { ThemedText } from "../themed-text";
 
@@ -97,7 +91,9 @@ export function ListPicker({ showId, saveShow }: Props) {
 
   return (
     <View>
-      <ScrollView style={styles.scroll}>
+      {/* Not a ScrollView: in a sheet sized to its content, react-native-
+          screens lays one out from the sheet's corner, over the title. */}
+      <View>
         {lists.map((list) => {
           const checked = memberOf.has(list.id);
           return (
@@ -117,7 +113,7 @@ export function ListPicker({ showId, saveShow }: Props) {
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
 
       <View style={[styles.newRow, { borderColor: colors.separator }]}>
         <TextInput
@@ -146,7 +142,6 @@ export function ListPicker({ showId, saveShow }: Props) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { maxHeight: 320 },
   row: {
     flexDirection: "row",
     alignItems: "center",

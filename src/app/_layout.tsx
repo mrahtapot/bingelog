@@ -17,6 +17,7 @@ import { AppState, Platform } from "react-native";
 import "react-native-reanimated";
 
 import { useColorScheme } from "@/src/hooks/use-color-scheme";
+import { useColors } from "@/src/hooks/use-colors";
 
 export const unstable_settings = {
   anchor: "(tabs)",
@@ -54,6 +55,13 @@ const SYNC_CHECK_INTERVAL_MS = 15 * 60 * 1000;
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+  const colors = useColors();
+  // Navigation's theme paints sheets its own grey, which shows below their
+  // content; they get the app's background instead, like their content.
+  const sheetOptions = {
+    ...SHEET_OPTIONS,
+    contentStyle: { backgroundColor: colors.background },
+  };
 
   // Refresh tracked shows in the background — on launch, whenever the app
   // comes back to the foreground, and periodically while it stays open, since
@@ -123,8 +131,8 @@ export default function RootLayout() {
       <Stack screenOptions={{ headerBackButtonDisplayMode: "minimal" }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="show/[id]" options={SHOW_PAGE_OPTIONS} />
-        <Stack.Screen name="library-options" options={SHEET_OPTIONS} />
-        <Stack.Screen name="show-menu/[id]" options={SHEET_OPTIONS} />
+        <Stack.Screen name="library-options" options={sheetOptions} />
+        <Stack.Screen name="show-menu/[id]" options={sheetOptions} />
       </Stack>
       <StatusBar style="auto" />
     </ThemeProvider>
