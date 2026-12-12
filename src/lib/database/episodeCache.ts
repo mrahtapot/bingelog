@@ -29,15 +29,14 @@ const regularSeasonSql = (alias: string) =>
 
 /**
  * SQL predicate: a watch event exists for this `episode_cache` row. Builds
- * query text only — it runs nothing on its own.
+ * query text only — it runs nothing on its own. Matched by TVmaze episode ID,
+ * which stays put when TVmaze renumbers a season or inserts a special.
  */
 const watchedSql = (alias: string) =>
   `EXISTS (
      SELECT 1
      FROM watch_events we
-     WHERE we.show_id = ${alias}.show_id
-       AND we.season_number = ${alias}.season_number
-       AND we.episode_number = ${alias}.episode_number
+     WHERE we.tvmaze_episode_id = ${alias}.tvmaze_id
    )`;
 
 export function getEpisodesForShow(showId: number): Episode[] {

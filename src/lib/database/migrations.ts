@@ -208,4 +208,11 @@ export const MIGRATIONS: string[] = [
     ALTER TABLE tracked_shows ADD COLUMN mark_previous TEXT
       CHECK (mark_previous IN ('always', 'never'));
   `,
+
+  // 9 — Watches are matched to episodes by TVmaze episode ID rather than by
+  // season and episode number, which a renumbering can change.
+  `
+    CREATE INDEX idx_watch_events_tvmaze_episode_id
+      ON watch_events(tvmaze_episode_id);
+  `,
 ];

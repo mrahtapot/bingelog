@@ -247,27 +247,16 @@ export default function ShowDetailScreen() {
 
   // ─── Data helpers ───────────────────────────────────────────────────────
 
+  /** The show's watches by TVmaze episode ID — one pass over its watches. */
   const buildWatchMap = useCallback(
-    (
-      localId: number,
-      normalizedEpisodes: NormalizedEpisode[],
-    ): Map<number, WatchInfo> => {
-      const events = getWatchEventsForShow(localId);
+    (localId: number): Map<number, WatchInfo> => {
       const map = new Map<number, WatchInfo>();
-
-      for (const ep of normalizedEpisodes) {
-        const epEvents = events.filter(
-          (e) =>
-            e.season_number === ep.seasonNumber &&
-            e.episode_number === ep.episodeNumber,
-        );
-        if (epEvents.length > 0) {
-          const latest = epEvents.reduce((max, e) => (e.id > max.id ? e : max));
-          map.set(ep.tvmazeId, {
-            count: epEvents.length,
-            latestEventId: latest.id,
-          });
-        }
+      for (const event of getWatchEventsForShow(localId)) {
+        const info = map.get(event.tvmaze_episode_id);
+        map.set(event.tvmaze_episode_id, {
+          count: (info?.count ?? 0) + 1,
+          latestEventId: Math.max(info?.latestEventId ?? 0, event.id),
+        });
       }
       return map;
     },
@@ -325,7 +314,7 @@ export default function ShowDetailScreen() {
         const { data, eps } = buildStateFromDb(localShow);
         setShowData(data);
         setEpisodes(eps);
-        setWatchMap(buildWatchMap(localShow.id, eps));
+        setWatchMap(buildWatchMap(localShow.id));
         setLoading(false);
         loadedRef.current = true;
 
@@ -338,7 +327,7 @@ export default function ShowDetailScreen() {
             buildStateFromDb(refreshed);
           setShowData(freshData);
           setEpisodes(freshEps);
-          setWatchMap(buildWatchMap(localShow.id, freshEps));
+          setWatchMap(buildWatchMap(localShow.id));
         } catch {
           // Non-fatal — show stale data
         } finally {
@@ -406,7 +395,7 @@ export default function ShowDetailScreen() {
       const { data, eps } = buildStateFromDb(localShow);
       setShowData(data);
       setEpisodes(eps);
-      setWatchMap(buildWatchMap(localShow.id, eps));
+      setWatchMap(buildWatchMap(localShow.id));
     } else if (localIdRef.current !== null) {
       load();
     }
@@ -424,8 +413,8 @@ export default function ShowDetailScreen() {
 
   const reloadWatchState = useCallback(() => {
     if (!showData?.localId) return;
-    setWatchMap(buildWatchMap(showData.localId, episodes));
-  }, [showData?.localId, episodes, buildWatchMap]);
+    setWatchMap(buildWatchMap(showData.localId));
+  }, [showData?.localId, buildWatchMap]);
 
   // ─── Actions ─────────────────────────────────────────────────────────────
 
@@ -437,7 +426,7 @@ export default function ShowDetailScreen() {
       const { data, eps } = buildStateFromDb(freshShow);
       setShowData(data);
       setEpisodes(eps);
-      setWatchMap(buildWatchMap(localId, eps));
+      setWatchMap(buildWatchMap(localId));
       void offerNotifications();
     } catch (e) {
       // The page stays as it was; only tracking failed.
