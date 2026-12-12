@@ -265,12 +265,7 @@ export async function trackNewShow(tvmazeId: number): Promise<number> {
     });
     return localShowId;
   } catch (error) {
-    throw new SyncError(
-      `Failed to track show "${showName}"`,
-      tvmazeId,
-      showName,
-      error,
-    );
+    throw new SyncError(`Failed to track show "${showName}"`, error);
   }
 }
 
@@ -306,12 +301,7 @@ export async function syncShow(localShowId: number): Promise<void> {
     // e.g. a list-only show just tracked, which would otherwise wait with no
     // episodes until TVmaze next changes it.
     markShowStale(localShowId);
-    throw new SyncError(
-      `Failed to sync show "${existingShow.name}"`,
-      localShowId,
-      existingShow.name,
-      error,
-    );
+    throw new SyncError(`Failed to sync show "${existingShow.name}"`, error);
   }
 }
 
@@ -396,8 +386,8 @@ async function syncChangedShows(): Promise<SyncResults | null> {
         syncError.cause ?? error,
       );
       results.failed.push({
-        showId: syncError.showId,
-        showName: syncError.showName,
+        showId: show.id,
+        showName: show.name,
         error: syncError.message,
       });
     }

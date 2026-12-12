@@ -31,11 +31,10 @@ export class ApiError extends Error {
   }
 }
 
+/** Says which show failed to track or sync; what went wrong is its `cause`. */
 export class SyncError extends Error {
   constructor(
     message: string,
-    public readonly showId: number,
-    public readonly showName: string,
     public readonly cause?: unknown,
   ) {
     super(message);
