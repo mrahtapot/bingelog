@@ -75,10 +75,18 @@ export async function findTmdbId(externals: {
 }
 
 // -----------------------------
-// A show's main poster and backdrop
+// A show's main poster and backdrop — null when TMDB has no show by this ID
+// (any more: entries do get merged or removed)
 // -----------------------------
-export async function getTmdbArtwork(tmdbId: number) {
-  return tmdbFetch<TmdbShowArtwork>(`/tv/${tmdbId}`, {});
+export async function getTmdbArtwork(
+  tmdbId: number,
+): Promise<TmdbShowArtwork | null> {
+  try {
+    return await tmdbFetch<TmdbShowArtwork>(`/tv/${tmdbId}`, {});
+  } catch (error) {
+    if (error instanceof ApiError && error.statusCode === 404) return null;
+    throw error;
+  }
 }
 
 // -----------------------------

@@ -15,6 +15,7 @@ import {
   syncShow,
 } from "@/src/lib/database/sync";
 import {
+  getDefaultArtwork,
   getShowById,
   getShowByTvmazeId,
   isListOnly,
@@ -336,7 +337,7 @@ export default function ShowDetailScreen() {
         // show gets its row refreshed, but its episodes aren't stored.
         const { metadata, episodes: rows } = await fetchShowFromApi(
           tvmazeId,
-          localShow?.tmdb_id ?? null,
+          localShow ? getDefaultArtwork(localShow.id) : null,
         );
         if (localShow) updateShowMetadata(localShow.id, metadata);
 

@@ -119,12 +119,15 @@ function pickBackdrop(images: TvmazeShowImage[]): string | null {
 /**
  * TMDB's main poster and backdrop, which come in small sizes (see images.ts).
  * TVmaze's stand in for whatever TMDB lacks, and for all of it when TMDB
- * doesn't have the show or can't be reached — then `tmdb_id` stays null, so
- * the artwork refresh tries again (see refreshArtwork).
+ * doesn't have the show — then `tmdb_id` is null, so the artwork refresh
+ * looks again (see refreshArtwork). A stored TMDB ID that TMDB no longer
+ * knows is looked up afresh. When TMDB can't be reached, `stored` stays as
+ * it is if it's TMDB's, rather than giving way to TVmaze's until the next
+ * refresh.
  */
 async function fetchArtwork(
   show: TvmazeShowWithEmbeds,
-  knownTmdbId: number | null,
+  stored: ShowArtwork | null,
 ): Promise<ShowArtwork> {
   const fallback: ShowArtwork = {
     tmdb_id: null,
@@ -134,21 +137,42 @@ async function fetchArtwork(
   };
 
   try {
-    const tmdbId = knownTmdbId ?? (await findTmdbId(show.externals));
-    if (tmdbId === null) return fallback;
+    const tmdb = await lookUpTmdbArtwork(show, stored?.tmdb_id ?? null);
+    if (!tmdb) return fallback;
 
-    const { poster_path, backdrop_path } = await getTmdbArtwork(tmdbId);
     return {
-      tmdb_id: tmdbId,
-      poster_url: poster_path ? tmdbImageUrl(poster_path) : fallback.poster_url,
-      backdrop_url: backdrop_path
-        ? tmdbImageUrl(backdrop_path)
+      tmdb_id: tmdb.id,
+      poster_url: tmdb.poster_path
+        ? tmdbImageUrl(tmdb.poster_path)
+        : fallback.poster_url,
+      backdrop_url: tmdb.backdrop_path
+        ? tmdbImageUrl(tmdb.backdrop_path)
         : fallback.backdrop_url,
     };
   } catch (error) {
     console.warn(`TMDB artwork unavailable for ${show.name}:`, error);
-    return fallback;
+    return stored && stored.tmdb_id !== null ? stored : fallback;
   }
+}
+
+/**
+ * The show's TMDB ID and artwork: the stored ID's, or — with none stored, or
+ * one TMDB has since dropped — the ID TMDB finds for it now. Null when TMDB
+ * doesn't have the show.
+ */
+async function lookUpTmdbArtwork(
+  show: TvmazeShowWithEmbeds,
+  storedId: number | null,
+) {
+  if (storedId !== null) {
+    const artwork = await getTmdbArtwork(storedId);
+    if (artwork) return { id: storedId, ...artwork };
+  }
+
+  const foundId = await findTmdbId(show.externals);
+  if (foundId === null) return null;
+  const artwork = await getTmdbArtwork(foundId);
+  return artwork && { id: foundId, ...artwork };
 }
 
 function toShowMetadata(
@@ -189,18 +213,19 @@ function toShowMetadata(
 
 /**
  * A show and its episodes as database rows: two TVmaze requests, plus one or
- * two to TMDB for artwork (one when its TMDB ID is already known).
+ * two to TMDB for artwork (one when its TMDB ID is already known). `stored`
+ * is the show's default artwork, for a show that's stored already.
  */
 export async function fetchShowFromApi(
   tvmazeId: number,
-  knownTmdbId: number | null = null,
+  stored: ShowArtwork | null = null,
 ) {
   const [show, episodes] = await Promise.all([
     getShow(tvmazeId),
     getEpisodes(tvmazeId),
   ]);
   const episodeRows = toEpisodeRows(show, episodes);
-  const artwork = await fetchArtwork(show, knownTmdbId);
+  const artwork = await fetchArtwork(show, stored);
   return {
     metadata: toShowMetadata(show, episodeRows, artwork),
     episodes: episodeRows,
@@ -259,18 +284,12 @@ export async function syncShow(localShowId: number): Promise<void> {
   try {
     const { metadata, episodes } = await fetchShowFromApi(
       existingShow.tvmaze_id,
-      existingShow.tmdb_id,
+      getDefaultArtwork(localShowId),
     );
-
-    // TMDB unreachable leaves TVmaze's artwork in `metadata`; TMDB's, once
-    // stored, stays until the artwork refresh can replace it.
-    const tmdbFailed =
-      metadata.tmdb_id === null && existingShow.tmdb_id !== null;
-    const artwork = tmdbFailed ? getDefaultArtwork(localShowId) : metadata;
 
     db.runSync("BEGIN TRANSACTION");
     try {
-      updateShowMetadata(localShowId, { ...metadata, ...artwork });
+      updateShowMetadata(localShowId, metadata);
       upsertEpisodesBulk(
         localShowId,
         episodes.map((ep) => ({ ...ep, show_id: localShowId })),
@@ -468,22 +487,24 @@ async function refreshArtwork(alreadySynced: ReadonlySet<number>) {
 
 /**
  * The show's default artwork as it is now. With a TMDB ID that's one TMDB
- * request, keeping what's stored for anything TMDB lacks; without one, the
- * show is looked up on TMDB again through its TVmaze IDs, falling back to
- * TVmaze's artwork.
+ * request, keeping what's stored for anything TMDB lacks. Without one, or
+ * with one TMDB has dropped, the show is looked up on TMDB again through its
+ * TVmaze IDs, falling back to TVmaze's artwork.
  */
 async function fetchCurrentArtwork(
   show: ArtworkRefreshCandidate,
 ): Promise<ShowArtwork> {
-  if (show.tmdb_id === null) {
-    return fetchArtwork(await getShow(show.tvmaze_id), null);
-  }
-  const { poster_path, backdrop_path } = await getTmdbArtwork(show.tmdb_id);
+  const tmdb =
+    show.tmdb_id === null ? null : await getTmdbArtwork(show.tmdb_id);
+  if (!tmdb) return fetchArtwork(await getShow(show.tvmaze_id), null);
+
   return {
     tmdb_id: show.tmdb_id,
-    poster_url: poster_path ? tmdbImageUrl(poster_path) : show.poster_url,
-    backdrop_url: backdrop_path
-      ? tmdbImageUrl(backdrop_path)
+    poster_url: tmdb.poster_path
+      ? tmdbImageUrl(tmdb.poster_path)
+      : show.poster_url,
+    backdrop_url: tmdb.backdrop_path
+      ? tmdbImageUrl(tmdb.backdrop_path)
       : show.backdrop_url,
   };
 }
