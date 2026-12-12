@@ -4,6 +4,7 @@ import { useColors } from "@/src/hooks/use-colors";
 import { useLiveReload } from "@/src/hooks/use-live-reload";
 import { useShowSearch } from "@/src/hooks/use-show-search";
 import { followShow } from "@/src/lib/database/sync";
+import { offerNotifications } from "@/src/lib/notifications";
 import {
   getLibraryTvmazeIds,
   getShowByTvmazeId,
@@ -43,6 +44,7 @@ export default function SearchScreen() {
     try {
       await followShow(tvmazeId);
       reloadTracked();
+      void offerNotifications();
     } catch (err) {
       setActionError(
         err instanceof Error ? err.message : "Failed to track show",

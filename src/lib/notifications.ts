@@ -1,5 +1,5 @@
 import * as Notifications from "expo-notifications";
-import { Platform } from "react-native";
+import { Alert, Platform } from "react-native";
 import { dateFromKey } from "./airing";
 import { getUpcomingEpisodes } from "./database/episodeCache";
 import { getAllActiveShows } from "./database/trackedShow";
@@ -81,14 +81,40 @@ export async function dismissDeliveredNotifications(): Promise<void> {
 }
 
 async function hasPermission(): Promise<boolean> {
-  const existing = await Notifications.getPermissionsAsync();
-  if (existing.granted) return true;
-  // Only prompt when the OS still allows it; a denied permission returns
-  // canAskAgain: false and re-requesting is a no-op.
-  if (!existing.canAskAgain) return false;
+  return (await Notifications.getPermissionsAsync()).granted;
+}
 
-  const requested = await Notifications.requestPermissionsAsync();
-  return requested.granted;
+/**
+ * Offers release notifications when there's first something to notify about:
+ * right after the user tracks a show. A short note says what they are first,
+ * since the system prompt can't. Once the user has answered the system prompt
+ * either way this does nothing; "Not Now" asks again with the next show.
+ */
+export async function offerNotifications(): Promise<void> {
+  try {
+    const permission = await Notifications.getPermissionsAsync();
+    // A denied permission can't be asked again; only Settings can change it.
+    if (permission.granted || !permission.canAskAgain) return;
+
+    const wanted = await new Promise<boolean>((resolve) =>
+      Alert.alert(
+        "Get Notified About New Episodes?",
+        "On days the shows you're watching have new episodes, you'll get one notification in the morning listing them.",
+        [
+          { text: "Not Now", style: "cancel", onPress: () => resolve(false) },
+          { text: "Turn On", onPress: () => resolve(true) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(false) },
+      ),
+    );
+    if (!wanted) return;
+
+    if ((await Notifications.requestPermissionsAsync()).granted) {
+      await refreshEpisodeNotifications();
+    }
+  } catch (error) {
+    console.warn("Couldn't offer notifications:", error);
+  }
 }
 
 function toNotifiable(episode: UpcomingEpisode): NotifiableEpisode {
@@ -104,7 +130,8 @@ function toNotifiable(episode: UpcomingEpisode): NotifiableEpisode {
  *
  * Each day's text is baked in at scheduling time, so the OS can deliver it
  * without the app running — no background execution, which iOS never
- * guarantees. Cheap enough to redo wholesale rather than diff.
+ * guarantees. Cheap enough to redo wholesale rather than diff. Never asks
+ * for permission itself — see offerNotifications.
  */
 export async function refreshEpisodeNotifications(): Promise<void> {
   if (!(await hasPermission())) return;

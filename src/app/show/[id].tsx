@@ -33,6 +33,7 @@ import {
 } from "@/src/lib/database/watchEvent";
 import { formatYearRange } from "@/src/lib/format";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
+import { offerNotifications } from "@/src/lib/notifications";
 import { hasLiquidGlass } from "@/src/lib/platform";
 import { openShowSheet, showMenuItems } from "@/src/lib/show-actions";
 import {
@@ -422,6 +423,7 @@ export default function ShowDetailScreen() {
       setShowData(data);
       setEpisodes(eps);
       setWatchMap(buildWatchMap(localId, eps));
+      void offerNotifications();
     } catch (e) {
       // The page stays as it was; only tracking failed.
       console.warn("Failed to track show:", e);

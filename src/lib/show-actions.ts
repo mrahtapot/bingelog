@@ -14,6 +14,7 @@ import {
   type TrackedShow,
   type TrackingState,
 } from "./database/trackedShow";
+import { offerNotifications } from "./notifications";
 import { SHOW_STATE_LABELS } from "./show-state";
 
 /**
@@ -45,6 +46,7 @@ export function changeTrackingState(show: TrackedShow, state: TrackingState) {
     return;
   }
   setTrackingState(show.id, state);
+  if (state === "active") void offerNotifications();
   // App-open syncs skip untracked shows, so it's brought up to date now.
   if (show.tracking_state === "not_tracking") {
     syncShow(show.id).catch((error) =>
