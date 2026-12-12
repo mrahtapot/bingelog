@@ -42,7 +42,7 @@ export type ShowTrackingData = {
   /**
    * The user marked an ongoing show as ended. Reading a show applies it to
    * `status`; the stored status stays TVmaze's. Sync clears it once the show
-   * gets a new episode or season.
+   * gets a new episode or season, or TVmaze calls it ended too.
    */
   marked_ended: 0 | 1;
   /**
@@ -299,6 +299,17 @@ export function setMarkedEnded(showId: number, marked: boolean) {
     marked ? 1 : 0,
     showId,
   ]);
+}
+
+/**
+ * Clears "ended" marks TVmaze now agrees with — they'd otherwise outlive the
+ * point where the user can unmark them, as the show reads "Ended" either way.
+ */
+export function clearSettledEndedMarks() {
+  db.runSync(
+    `UPDATE tracked_shows SET marked_ended = 0
+     WHERE marked_ended = 1 AND status = 'Ended'`,
+  );
 }
 
 export function setTrackingState(showId: number, state: TrackingState) {

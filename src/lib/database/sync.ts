@@ -16,6 +16,7 @@ import {
 } from "./episodeCache";
 import { getPreference, setPreference } from "./preferences";
 import {
+  clearSettledEndedMarks,
   getAllTrackedShows,
   getShowById,
   getShowByTvmazeId,
@@ -266,14 +267,14 @@ export async function syncShow(localShowId: number): Promise<void> {
         episodes.map((ep) => ({ ...ep, show_id: localShowId })),
       );
       updateWatchEventEpisodeNumbers(localShowId);
-      // A new season or episode — even an announced or "TBA" one — means a
-      // show the user marked as ended is coming back, so TVmaze's status takes
-      // over again.
-      if (
-        existingShow.marked_ended &&
-        (metadata.number_of_seasons > existingShow.number_of_seasons ||
-          metadata.number_of_episodes > existingShow.number_of_episodes)
-      ) {
+      // The user's "ended" mark goes once it has nothing left to say: TVmaze
+      // calls the show ended itself, or a new season or episode — even an
+      // announced or "TBA" one — means it's coming back.
+      const tvmazeAgrees = metadata.status === "Ended";
+      const comingBack =
+        metadata.number_of_seasons > existingShow.number_of_seasons ||
+        metadata.number_of_episodes > existingShow.number_of_episodes;
+      if (existingShow.marked_ended && (tvmazeAgrees || comingBack)) {
         setMarkedEnded(localShowId, false);
       }
       db.runSync("COMMIT");
@@ -282,6 +283,10 @@ export async function syncShow(localShowId: number): Promise<void> {
       throw error;
     }
   } catch (error) {
+    // Retried by the next app-wide sync whatever TVmaze's update list says —
+    // e.g. a list-only show just tracked, which would otherwise wait with no
+    // episodes until TVmaze next changes it.
+    markShowStale(localShowId);
     throw new SyncError(
       `Failed to sync show "${existingShow.name}"`,
       localShowId,
@@ -340,6 +345,8 @@ async function syncChangedShows(): Promise<SyncResults | null> {
   const msSinceLastSync = lastSync === null ? Infinity : startedAt - lastSync;
   if (msSinceLastSync < MIN_SYNC_INTERVAL_MS) return null;
 
+  clearSettledEndedMarks();
+
   const shows = getAllTrackedShows().filter(
     (show) => show.tracking_state !== "not_tracking",
   );
@@ -361,15 +368,13 @@ async function syncChangedShows(): Promise<SyncResults | null> {
       results.successful++;
     } catch (error) {
       const syncError = error as SyncError;
-      // SyncError only says which show; the reason is in its cause.
+      // SyncError only says which show; the reason is in its cause. The show
+      // is marked stale, so it's retried next sync rather than holding the
+      // clock back — which would turn every launch into a full sync.
       console.error(
         `Failed to sync show ${show.name} (ID: ${show.id}):`,
         syncError.cause ?? error,
       );
-
-      // Retried next sync whatever the update window, rather than holding the
-      // clock back — which would turn every launch into a full sync.
-      markShowStale(show.id);
       results.failed.push({
         showId: syncError.showId,
         showName: syncError.showName,
