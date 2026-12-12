@@ -156,9 +156,14 @@ export function ShowMenu({
     close();
   };
 
+  // Back to where the sheet opened: straight into notes — from a native
+  // menu's "Add Notes" — closes it; from the sheet's own actions, back there.
+  const leaveNotes = () =>
+    initialView === "notes" ? close() : setActiveView("actions");
+
   const handleCancelNote = () => {
     if (!hasChanges) {
-      setActiveView("actions");
+      leaveNotes();
       return;
     }
     Alert.alert("Discard changes?", "You have unsaved changes to your note.", [
@@ -168,7 +173,7 @@ export function ShowMenu({
         style: "destructive",
         onPress: () => {
           setNoteText(initialNote);
-          setActiveView("actions");
+          leaveNotes();
         },
       },
     ]);
