@@ -62,7 +62,7 @@ export default function WatchNextScreen() {
         </ThemedText>
 
         <ThemedText type="defaultSemiBold" style={styles.episodeTitle}>
-          {formatEpisodeCode(item.season_number, item.episode_number, " | ")}
+          {formatEpisodeCode(item.season_number, item.episode_number)}
           {item.unwatched_count > 1 && (
             <ThemedText style={styles.unwatchedCount}>
               {"+" + (item.unwatched_count - 1)}

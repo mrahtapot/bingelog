@@ -5,9 +5,9 @@ import { buildDayNotification } from "../notifications";
 // Only the text is under test; the real module warns about Expo Go on load.
 jest.mock("expo-notifications", () => ({}));
 
-test("episode codes pad both numbers, with an optional separator", () => {
-  expect(formatEpisodeCode(1, 5)).toBe("S01E05");
-  expect(formatEpisodeCode(12, 105, " · ")).toBe("S12 · E105");
+test("episode codes pad both numbers", () => {
+  expect(formatEpisodeCode(1, 5)).toBe("S01 | E05");
+  expect(formatEpisodeCode(12, 105)).toBe("S12 | E105");
 });
 
 describe("year ranges", () => {
@@ -39,7 +39,7 @@ describe("a day's notification", () => {
   test("names a lone episode", () => {
     expect(buildDayNotification([episode("Severance", 3)])).toEqual({
       title: "New episode today",
-      body: "Severance S02E03 is out today",
+      body: "Severance S02 | E03 is out today",
     });
   });
 

@@ -1,13 +1,9 @@
 import type { ShowStatus } from "./database/trackedShow";
 
-/** "S01E05", or with `separator` between the two: "S01 · E05". */
-export function formatEpisodeCode(
-  season: number,
-  episode: number,
-  separator = "",
-): string {
+/** "S01 | E05" — the one form the app shows an episode's number in. */
+export function formatEpisodeCode(season: number, episode: number): string {
   const pad = (n: number) => n.toString().padStart(2, "0");
-  return `S${pad(season)}${separator}E${pad(episode)}`;
+  return `S${pad(season)} | E${pad(episode)}`;
 }
 
 /**

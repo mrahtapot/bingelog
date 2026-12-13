@@ -43,11 +43,7 @@ export function UpcomingEpisodeRow({
       </ThemedText>
 
       <ThemedText type="defaultSemiBold" style={styles.episodeTitle}>
-        {formatEpisodeCode(
-          episode.season_number,
-          episode.episode_number,
-          " | ",
-        )}
+        {formatEpisodeCode(episode.season_number, episode.episode_number)}
       </ThemedText>
 
       {episode.name && (

@@ -45,11 +45,7 @@ export function EpisodeRow({
 
       <View style={styles.info}>
         <ThemedText style={[styles.code, { color: colors.icon }]}>
-          {formatEpisodeCode(
-            episode.seasonNumber,
-            episode.episodeNumber,
-            " · ",
-          )}
+          {formatEpisodeCode(episode.seasonNumber, episode.episodeNumber)}
           {watchInfo !== null && watchInfo.count > 1
             ? `  ×${watchInfo.count}`
             : ""}
