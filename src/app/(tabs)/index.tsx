@@ -15,6 +15,7 @@ import {
   type TrackedShow,
 } from "@/src/lib/database/trackedShow";
 import { addWatchEvent } from "@/src/lib/database/watchEvent";
+import { formatEpisodeCode } from "@/src/lib/format";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
@@ -110,8 +111,7 @@ export default function WatchNextScreen() {
         </ThemedText>
 
         <ThemedText type="defaultSemiBold" style={styles.episodeTitle}>
-          S{item.season_number.toString().padStart(2, "0")} | E
-          {item.episode_number.toString().padStart(2, "0")}
+          {formatEpisodeCode(item.season_number, item.episode_number, " | ")}
           {item.unwatched_count > 1 && (
             <ThemedText style={styles.unwatchedCount}>
               {"+" + (item.unwatched_count - 1)}

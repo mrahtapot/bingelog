@@ -3,7 +3,7 @@ import { ThemedView } from "@/src/components/themed-view";
 import { AgendaView } from "@/src/components/upcoming/agenda-view";
 import { useColors } from "@/src/hooks/use-colors";
 import { useLiveReload } from "@/src/hooks/use-live-reload";
-import { hasAired } from "@/src/lib/airing";
+import { hasAired, isDateOnly } from "@/src/lib/airing";
 import { getUpcomingEpisodes } from "@/src/lib/database/episodeCache";
 import { getAllActiveShows } from "@/src/lib/database/trackedShow";
 import { groupByDay, type UpcomingEpisode } from "@/src/lib/upcoming";
@@ -36,8 +36,7 @@ export default function UpcomingScreen() {
           }))
           .filter(
             (ep) =>
-              ep.airs_at!.length === 10 ||
-              !hasAired(ep.airs_at, ep.show.status),
+              isDateOnly(ep.airs_at!) || !hasAired(ep.airs_at, ep.show.status),
           ),
       );
     } finally {

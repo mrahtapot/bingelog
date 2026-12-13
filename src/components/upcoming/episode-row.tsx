@@ -2,6 +2,7 @@ import { Card } from "@/src/components/card";
 import { ThemedText } from "@/src/components/themed-text";
 import { useColors } from "@/src/hooks/use-colors";
 import { formatAirTime } from "@/src/lib/airing";
+import { formatEpisodeCode } from "@/src/lib/format";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
 import type { UpcomingEpisode } from "@/src/lib/upcoming";
 import { router } from "expo-router";
@@ -42,8 +43,11 @@ export function UpcomingEpisodeRow({
       </ThemedText>
 
       <ThemedText type="defaultSemiBold" style={styles.episodeTitle}>
-        S{episode.season_number.toString().padStart(2, "0")} | E
-        {episode.episode_number.toString().padStart(2, "0")}
+        {formatEpisodeCode(
+          episode.season_number,
+          episode.episode_number,
+          " | ",
+        )}
       </ThemedText>
 
       {episode.name && (

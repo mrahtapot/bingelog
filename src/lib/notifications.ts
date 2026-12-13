@@ -3,6 +3,7 @@ import { Alert, Platform } from "react-native";
 import { dateFromKey } from "./airing";
 import { getUpcomingEpisodes } from "./database/episodeCache";
 import { getAllActiveShows } from "./database/trackedShow";
+import { formatEpisodeCode } from "./format";
 import { groupByDay, type UpcomingEpisode } from "./upcoming";
 
 /** Local hour at which the daily digest fires. */
@@ -54,11 +55,10 @@ export function buildDayNotification(episodes: NotifiableEpisode[]): {
     return episodes.length === 1
       ? {
           title: "New episode today",
-          body: `${episode.showName} S${episode.seasonNumber
-            .toString()
-            .padStart(2, "0")}E${episode.episodeNumber
-            .toString()
-            .padStart(2, "0")} is out today`,
+          body: `${episode.showName} ${formatEpisodeCode(
+            episode.seasonNumber,
+            episode.episodeNumber,
+          )} is out today`,
         }
       : {
           title: "New episodes today",

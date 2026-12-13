@@ -1,5 +1,15 @@
 import type { ShowStatus } from "./database/trackedShow";
 
+/** "S01E05", or with `separator` between the two: "S01 · E05". */
+export function formatEpisodeCode(
+  season: number,
+  episode: number,
+  separator = "",
+): string {
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  return `S${pad(season)}${separator}E${pad(episode)}`;
+}
+
 /**
  * The years a show ran: "2013–2016" once it has ended, "2013–" while it is
  * still going, and a bare "2013" when it began and ended in the same year.

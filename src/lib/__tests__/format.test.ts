@@ -1,9 +1,14 @@
 import { describe, expect, jest, test } from "@jest/globals";
-import { formatYearRange } from "../format";
+import { formatEpisodeCode, formatYearRange } from "../format";
 import { buildDayNotification } from "../notifications";
 
 // Only the text is under test; the real module warns about Expo Go on load.
 jest.mock("expo-notifications", () => ({}));
+
+test("episode codes pad both numbers, with an optional separator", () => {
+  expect(formatEpisodeCode(1, 5)).toBe("S01E05");
+  expect(formatEpisodeCode(12, 105, " · ")).toBe("S12 · E105");
+});
 
 describe("year ranges", () => {
   test("stay open while a show is running", () => {

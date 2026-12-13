@@ -11,10 +11,16 @@ import {
   dateKey,
   formatAirTime,
   hasAired,
+  isDateOnly,
   localDayKey,
 } from "../airing";
 
 describe("air times", () => {
+  test("come as a bare date or a full timestamp", () => {
+    expect(isDateOnly("2026-03-05")).toBe(true);
+    expect(isDateOnly("2026-03-05T01:00:00+00:00")).toBe(false);
+  });
+
   test("a date-only episode keeps its date as the local day", () => {
     expect(localDayKey("2026-03-05")).toBe("2026-03-05");
   });

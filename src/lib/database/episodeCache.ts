@@ -1,5 +1,6 @@
 import { airedSql, airsAtOrderSql, upcomingSql } from "../airing";
 import { DatabaseError } from "../errors";
+import { formatEpisodeCode } from "../format";
 import { db } from "./db";
 import { getLastWatchedEpisode } from "./watchEvent";
 
@@ -79,7 +80,7 @@ export function upsertEpisodeFromApi(ep: Omit<Episode, "id">) {
     );
   } catch (error) {
     throw new DatabaseError(
-      `Failed to upsert episode S${ep.season_number.toString().padStart(2, "0")}E${ep.episode_number.toString().padStart(2, "0")} "${ep.name}" for show ID ${ep.show_id}`,
+      `Failed to upsert episode ${formatEpisodeCode(ep.season_number, ep.episode_number)} "${ep.name}" for show ID ${ep.show_id}`,
       "upsertEpisodeFromApi",
       error,
     );

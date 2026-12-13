@@ -31,7 +31,7 @@ import {
   getWatchEventsForShow,
   removeWatchEvent,
 } from "@/src/lib/database/watchEvent";
-import { formatYearRange } from "@/src/lib/format";
+import { formatEpisodeCode, formatYearRange } from "@/src/lib/format";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
 import { offerNotifications } from "@/src/lib/notifications";
 import { hasLiquidGlass } from "@/src/lib/platform";
@@ -725,10 +725,11 @@ export default function ShowDetailScreen() {
 
         <View style={styles.episodeInfo}>
           <ThemedText style={[styles.episodeCode, { color: colors.icon }]}>
-            {"S" +
-              episode.seasonNumber.toString().padStart(2, "0") +
-              " · E" +
-              episode.episodeNumber.toString().padStart(2, "0")}
+            {formatEpisodeCode(
+              episode.seasonNumber,
+              episode.episodeNumber,
+              " · ",
+            )}
             {watchInfo !== null && watchInfo.count > 1
               ? `  ×${watchInfo.count}`
               : ""}

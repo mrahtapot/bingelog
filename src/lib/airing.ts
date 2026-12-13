@@ -16,6 +16,9 @@ import type { ShowStatus } from "./database/trackedShow";
  * its air time has passed.
  */
 
+/** A bare `YYYY-MM-DD` — TVmaze had no air time — rather than a timestamp. */
+export const isDateOnly = (airsAt: string) => airsAt.length === 10;
+
 const isDateOnlySql = (column: string) => `length(${column}) = 10`;
 
 /** The local calendar day an episode airs on, as `YYYY-MM-DD`. */
@@ -46,7 +49,7 @@ export const airsAtOrderSql = (alias: string) =>
 
 /** `localDaySql` for an `airs_at` value already loaded into memory. */
 export function localDayKey(airsAt: string): string {
-  return airsAt.length === 10 ? airsAt : dateKey(new Date(airsAt));
+  return isDateOnly(airsAt) ? airsAt : dateKey(new Date(airsAt));
 }
 
 /**
@@ -54,7 +57,7 @@ export function localDayKey(airsAt: string): string {
  * Null for a date-only `airs_at`, where any time shown would be made up.
  */
 export function formatAirTime(airsAt: string | null): string | null {
-  if (!airsAt || airsAt.length === 10) return null;
+  if (!airsAt || isDateOnly(airsAt)) return null;
   return new Date(airsAt).toLocaleTimeString(undefined, {
     hour: "numeric",
     minute: "2-digit",
@@ -64,7 +67,7 @@ export function formatAirTime(airsAt: string | null): string | null {
 /** `airedSql` for an `airs_at` value already loaded into memory. */
 export function hasAired(airsAt: string | null, status: ShowStatus): boolean {
   if (!airsAt) return status === "Ended";
-  if (airsAt.length === 10) return airsAt <= todayKey();
+  if (isDateOnly(airsAt)) return airsAt <= todayKey();
   return new Date(airsAt).getTime() <= Date.now();
 }
 
