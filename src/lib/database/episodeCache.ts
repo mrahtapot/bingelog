@@ -178,28 +178,30 @@ export function getUpcomingEpisodes(
   );
 }
 
+/** Aired episodes of the regular seasons, and how many of them are watched. */
+export type AiredProgress = { airedCount: number; watchedCount: number };
+
 /**
- * How far through a show the viewer is, measured against aired episodes of
- * regular seasons only — so being caught up on an ongoing season reads as
- * complete, and specials never hold "up to date" out of reach.
+ * How far through each show the viewer is, measured against aired episodes
+ * of regular seasons only — so being caught up on an ongoing season reads as
+ * complete, and specials never hold "up to date" out of reach. One query for
+ * every show; a show with nothing aired yet isn't in the map.
  */
-export function getAiredProgress(showId: number): {
-  airedCount: number;
-  watchedCount: number;
-} {
-  const row = db.getFirstSync<{ airedCount: number; watchedCount: number }>(
+export function getAiredProgressByShow(): Map<number, AiredProgress> {
+  const rows = db.getAllSync<AiredProgress & { show_id: number }>(
     `SELECT
+       ec.show_id,
        COUNT(*) AS airedCount,
        COUNT(CASE WHEN ${watchedSql("ec")} THEN 1 END) AS watchedCount
      FROM episode_cache ec
-     WHERE ec.show_id = ?
-       AND ${regularSeasonSql("ec")}
-       AND ${airedSql("ec")}`,
-    [showId],
+     WHERE ${regularSeasonSql("ec")}
+       AND ${airedSql("ec")}
+     GROUP BY ec.show_id`,
   );
-
-  return {
-    airedCount: row?.airedCount ?? 0,
-    watchedCount: row?.watchedCount ?? 0,
-  };
+  return new Map(
+    rows.map(({ show_id, airedCount, watchedCount }) => [
+      show_id,
+      { airedCount, watchedCount },
+    ]),
+  );
 }

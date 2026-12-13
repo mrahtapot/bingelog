@@ -10,13 +10,14 @@ import {
 import { airedSql, hasAired } from "../airing";
 import { db, initializeDatabase, schemaVersion } from "../database/db";
 import {
-  getAiredProgress,
+  getAiredProgressByShow,
   getNextUnwatchedEpisode,
   getUpcomingEpisodes,
 } from "../database/episodeCache";
 import { MIGRATIONS } from "../database/migrations";
 import { setPreference } from "../database/preferences";
 import { addShowToList, createList } from "../database/lists";
+import { getLibraryShows } from "../library";
 import {
   clearSettledEndedMarks,
   getShowById,
@@ -38,6 +39,9 @@ beforeAll(() => initializeDatabase());
 
 const showExists = (id: number) =>
   db.getFirstSync(`SELECT 1 FROM tracked_shows WHERE id = ?`, [id]) !== null;
+
+const progressOf = (showId: number) =>
+  getAiredProgressByShow().get(showId) ?? { airedCount: 0, watchedCount: 0 };
 
 test("a new database runs every migration", () => {
   expect(schemaVersion(db as never)).toBe(MIGRATIONS.length);
@@ -95,7 +99,7 @@ describe("watched episodes", () => {
     ]);
     updateWatchEventEpisodeNumbers(show);
 
-    expect(getAiredProgress(show)).toEqual({ airedCount: 3, watchedCount: 1 });
+    expect(progressOf(show)).toEqual({ airedCount: 3, watchedCount: 1 });
     expect(getWatchEventsForShow(show)[0]).toMatchObject({
       season_number: 1,
       episode_number: 3,
@@ -117,7 +121,7 @@ describe("watched episodes", () => {
     // TVmaze replaces the episode: same number, new ID.
     setEpisodes(show, [{ season: 1, episode: 1, airsAt: day(-5) }]);
     updateWatchEventEpisodeNumbers(show);
-    expect(getAiredProgress(show)).toEqual({ airedCount: 1, watchedCount: 0 });
+    expect(progressOf(show)).toEqual({ airedCount: 1, watchedCount: 0 });
   });
 
   test("count toward progress only when aired and in a regular season", () => {
@@ -130,7 +134,7 @@ describe("watched episodes", () => {
     watch(special);
     watch(aired);
     watch(upcoming);
-    expect(getAiredProgress(show)).toEqual({ airedCount: 1, watchedCount: 1 });
+    expect(progressOf(show)).toEqual({ airedCount: 1, watchedCount: 1 });
   });
 
   test("Watch Next suggests the first aired episode after the last watched", () => {
@@ -248,6 +252,26 @@ test("an ended mark TVmaze agrees with is cleared; others stay", () => {
   clearSettledEndedMarks();
   expect(getShowById(settled).marked_ended).toBe(0);
   expect(getShowById(ongoing).marked_ended).toBe(1);
+});
+
+test("Library's shows come with their progress and group", () => {
+  const caughtUp = addShow({ status: "Running" });
+  const [e1] = setEpisodes(caughtUp, [
+    { season: 1, episode: 1, airsAt: day(-1) },
+  ]);
+  watch(e1);
+  const later = addShow({}, "later");
+  const untracked = addShow({}, "not_tracking");
+
+  const byId = new Map(getLibraryShows().map((show) => [show.id, show]));
+  expect(byId.get(caughtUp)).toMatchObject({
+    airedCount: 1,
+    watchedCount: 1,
+    progress: 1,
+    category: "up-to-date-renewed",
+  });
+  expect(byId.get(later)).toMatchObject({ progress: 0, category: "later" });
+  expect(byId.has(untracked)).toBe(false);
 });
 
 describe("library preferences", () => {

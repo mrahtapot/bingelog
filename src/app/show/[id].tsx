@@ -6,6 +6,7 @@ import { useColors } from "@/src/hooks/use-colors";
 import { useLiveReload } from "@/src/hooks/use-live-reload";
 import { dateFromKey, hasAired, localDayKey } from "@/src/lib/airing";
 import {
+  type AiredProgress,
   getEpisodesForShow,
   SPECIALS_SEASON,
 } from "@/src/lib/database/episodeCache";
@@ -37,7 +38,6 @@ import { offerNotifications } from "@/src/lib/notifications";
 import { hasLiquidGlass } from "@/src/lib/platform";
 import { openShowSheet, showMenuItems } from "@/src/lib/show-actions";
 import {
-  type AiredProgress,
   SHOW_STATE_LABELS,
   type ShowState,
   showState,

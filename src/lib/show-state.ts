@@ -1,3 +1,4 @@
+import type { AiredProgress } from "./database/episodeCache";
 import type { ShowStatus, TrackingState } from "./database/trackedShow";
 
 /**
@@ -27,9 +28,6 @@ export const SHOW_STATE_LABELS: Record<ShowState, string> = {
   casual: "Casual",
   "not-tracking": "Not Tracking",
 };
-
-/** Aired episodes of the regular seasons, and how many of them are watched. */
-export type AiredProgress = { airedCount: number; watchedCount: number };
 
 /**
  * `status` is the one shows are read with, the user's "ended" mark applied —
