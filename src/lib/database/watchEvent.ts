@@ -70,15 +70,26 @@ export function addMultipleWatchEvents(events: WatchEventInput[]) {
   });
 }
 
+/**
+ * Brings the season and episode numbers kept on the show's watches in line
+ * with their episodes', after TVmaze renumbers some. Only watches whose
+ * numbers changed are written, so a sync that renumbered nothing writes
+ * none.
+ */
 export function updateWatchEventEpisodeNumbers(showId: number) {
   db.runSync(
     `
     UPDATE watch_events
-    SET 
+    SET
       season_number = (SELECT season_number FROM episode_cache WHERE episode_cache.tvmaze_id = watch_events.tvmaze_episode_id),
       episode_number = (SELECT episode_number FROM episode_cache WHERE episode_cache.tvmaze_id = watch_events.tvmaze_episode_id)
     WHERE show_id = ?
-      AND EXISTS (SELECT 1 FROM episode_cache WHERE episode_cache.tvmaze_id = watch_events.tvmaze_episode_id)
+      AND EXISTS (
+        SELECT 1 FROM episode_cache
+        WHERE episode_cache.tvmaze_id = watch_events.tvmaze_episode_id
+          AND (episode_cache.season_number != watch_events.season_number
+            OR episode_cache.episode_number != watch_events.episode_number)
+      )
     `,
     [showId],
   );

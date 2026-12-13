@@ -87,17 +87,69 @@ export function upsertEpisodeFromApi(ep: Omit<Episode, "id">) {
   }
 }
 
+/** The fields of an episode that can change without renumbering it. */
+const changed = (stored: Episode, ep: Omit<Episode, "id">) =>
+  stored.season_name !== ep.season_name ||
+  stored.name !== ep.name ||
+  stored.airs_at !== ep.airs_at ||
+  stored.image_url !== ep.image_url ||
+  stored.runtime !== ep.runtime;
+
 /**
- * Replaces the show's cached episodes with `episodes` — none included, when
- * TVmaze has removed them all. Watches are kept by episode ID, not by row.
+ * Makes the show's cached episodes `episodes` — none, when TVmaze has
+ * removed them all — writing only what's different, so a sync where little
+ * changed touches little. Watches are kept by episode ID, not by row.
  */
 export function upsertEpisodesBulk(
   showId: number,
   episodes: Omit<Episode, "id">[],
 ) {
-  db.runSync(`DELETE FROM episode_cache WHERE show_id = ?`, [showId]);
+  const stored = new Map(
+    getEpisodesForShow(showId).map((ep) => [ep.tvmaze_id, ep]),
+  );
+
+  // A renumbering can swap two episodes' numbers, which updating them one
+  // at a time can't do without clashing on (show, season, episode): then
+  // they're all replaced instead.
+  const renumbered = episodes.some((ep) => {
+    const before = stored.get(ep.tvmaze_id);
+    return (
+      before !== undefined &&
+      (before.season_number !== ep.season_number ||
+        before.episode_number !== ep.episode_number)
+    );
+  });
+  if (renumbered) {
+    db.runSync(`DELETE FROM episode_cache WHERE show_id = ?`, [showId]);
+    for (const ep of episodes) upsertEpisodeFromApi(ep);
+    return;
+  }
+
+  const current = new Set(episodes.map((ep) => ep.tvmaze_id));
+  for (const tvmazeId of stored.keys()) {
+    if (!current.has(tvmazeId)) {
+      db.runSync(`DELETE FROM episode_cache WHERE tvmaze_id = ?`, [tvmazeId]);
+    }
+  }
   for (const ep of episodes) {
-    upsertEpisodeFromApi(ep);
+    const before = stored.get(ep.tvmaze_id);
+    if (!before) {
+      upsertEpisodeFromApi(ep);
+    } else if (changed(before, ep)) {
+      db.runSync(
+        `UPDATE episode_cache
+         SET season_name = ?, name = ?, airs_at = ?, image_url = ?, runtime = ?
+         WHERE tvmaze_id = ?`,
+        [
+          ep.season_name,
+          ep.name,
+          ep.airs_at,
+          ep.image_url,
+          ep.runtime,
+          ep.tvmaze_id,
+        ],
+      );
+    }
   }
 }
 

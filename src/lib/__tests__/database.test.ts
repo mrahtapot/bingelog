@@ -11,8 +11,10 @@ import { airedSql, hasAired } from "../airing";
 import { db, initializeDatabase, schemaVersion } from "../database/db";
 import {
   getAiredProgressByShow,
+  getEpisodesForShow,
   getNextUnwatchedEpisode,
   getUpcomingEpisodes,
+  upsertEpisodesBulk,
 } from "../database/episodeCache";
 import { MIGRATIONS } from "../database/migrations";
 import { setPreference } from "../database/preferences";
@@ -163,6 +165,61 @@ describe("watched episodes", () => {
     watch(next);
     const upcoming = getUpcomingEpisodes([show], { excludeWatched: true });
     expect(upcoming.map((ep) => ep.episode_number)).toEqual([2]);
+  });
+});
+
+describe("storing a show's episodes", () => {
+  const row = (tvmazeId: number, number: number, name: string) => ({
+    tvmaze_id: tvmazeId,
+    season_number: 1,
+    season_name: null,
+    episode_number: number,
+    name,
+    airs_at: "2026-01-01",
+    image_url: null,
+    runtime: 30,
+  });
+  const stored = (showId: number) =>
+    getEpisodesForShow(showId).map((ep) => [ep.id, ep.tvmaze_id, ep.name]);
+  const store = (showId: number, rows: ReturnType<typeof row>[]) =>
+    upsertEpisodesBulk(
+      showId,
+      rows.map((r) => ({ ...r, show_id: showId })),
+    );
+
+  test("leaves unchanged episodes untouched", () => {
+    const show = addShow();
+    const [a, b] = [newId(), newId()];
+    store(show, [row(a, 1, "Pilot"), row(b, 2, "Two")]);
+    const before = stored(show);
+    store(show, [row(a, 1, "Pilot"), row(b, 2, "Two")]);
+    expect(stored(show)).toEqual(before);
+  });
+
+  test("updates, removes and adds only what changed", () => {
+    const show = addShow();
+    const [a, b, c] = [newId(), newId(), newId()];
+    store(show, [row(a, 1, "Pilot"), row(b, 2, "Two")]);
+    const [[pilotRow]] = stored(show);
+
+    store(show, [row(a, 1, "The Pilot"), row(c, 2, "New Two")]);
+    expect(stored(show)).toEqual([
+      [pilotRow, a, "The Pilot"],
+      [expect.any(Number), c, "New Two"],
+    ]);
+  });
+
+  test("handles a renumbering that swaps two episodes", () => {
+    const show = addShow();
+    const [a, b] = [newId(), newId()];
+    store(show, [row(a, 1, "A"), row(b, 2, "B")]);
+    store(show, [row(a, 2, "A"), row(b, 1, "B")]);
+    expect(
+      getEpisodesForShow(show).map((ep) => [ep.episode_number, ep.name]),
+    ).toEqual([
+      [1, "B"],
+      [2, "A"],
+    ]);
   });
 });
 
