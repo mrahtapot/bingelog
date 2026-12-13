@@ -33,6 +33,24 @@ export type DaySection = {
 };
 
 /**
+ * When the upcoming list next changes by itself, as epoch ms: the soonest
+ * timed episode airing (it drops off), or local midnight (today's date-only
+ * ones drop off, and "Tomorrow" becomes "Today") if that comes first.
+ */
+export function nextUpcomingChange(
+  episodes: UpcomingEpisode[],
+  now = Date.now(),
+): number {
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0);
+  const airings = episodes
+    .filter((ep) => ep.airs_at !== null && !isDateOnly(ep.airs_at))
+    .map((ep) => Date.parse(ep.airs_at!))
+    .filter((time) => time > now);
+  return Math.min(midnight.getTime(), ...airings);
+}
+
+/**
  * Groups air-time-sorted episodes into one section per local day. Relies on
  * the caller's ordering (`getUpcomingEpisodes` sorts by airs_at), so this is a
  * single linear pass rather than a sort.

@@ -7,7 +7,12 @@ import {
   test,
 } from "@jest/globals";
 import type { UpcomingEpisode } from "../upcoming";
-import { formatDayDistance, formatDayLabel, groupByDay } from "../upcoming";
+import {
+  formatDayDistance,
+  formatDayLabel,
+  groupByDay,
+  nextUpcomingChange,
+} from "../upcoming";
 
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date(2026, 5, 15, 12) });
@@ -32,6 +37,25 @@ describe("day labels", () => {
     expect(formatDayDistance("2026-06-16")).toBeNull();
     expect(formatDayDistance("2026-06-18")).toBe("in 3 days");
     expect(formatDayDistance("2026-06-22")).toBeNull();
+  });
+});
+
+describe("the list's next change by itself", () => {
+  const at = (airs_at: string) => ({ airs_at }) as UpcomingEpisode;
+  const now = new Date(2026, 5, 15, 12).getTime();
+
+  test("is the next timed episode airing, if before midnight", () => {
+    const tonight = new Date(2026, 5, 15, 21).toISOString();
+    expect(nextUpcomingChange([at("2026-06-15"), at(tonight)], now)).toBe(
+      Date.parse(tonight),
+    );
+  });
+
+  test("is midnight otherwise", () => {
+    const tomorrow = new Date(2026, 5, 16, 21).toISOString();
+    expect(nextUpcomingChange([at(tomorrow)], now)).toBe(
+      new Date(2026, 5, 16).getTime(),
+    );
   });
 });
 
