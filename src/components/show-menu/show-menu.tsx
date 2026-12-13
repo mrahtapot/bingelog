@@ -4,63 +4,23 @@ import {
   getShowByTvmazeId,
   isListOnly,
   saveShowForList,
-  setFavorite,
-  setMarkedEnded,
-  setMarkPrevious,
   updateNotes,
-  type ArtworkKind,
-  type TrackingState,
 } from "@/src/lib/database/trackedShow";
-import {
-  canMarkEnded,
-  changeTrackingState,
-  markPreviousSubtitle,
-  openArtworkPicker,
-  type ShowSheetView,
-} from "@/src/lib/show-actions";
 import { router, Stack } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
-import { Icon, type IconName } from "../icon";
 import { ThemedText } from "../themed-text";
 import { ThemedView } from "../themed-view";
 import { ListPicker } from "./list-picker";
-
-const ACTIONS: {
-  label: string;
-  icon: IconName;
-  state: TrackingState;
-  destructive?: boolean;
-}[] = [
-  { label: "Continue Tracking", icon: "continue", state: "active" },
-  { label: "Watch Casually", icon: "casual", state: "casual" },
-  { label: "Watch Later", icon: "later", state: "later" },
-  {
-    label: "Stop Watching",
-    icon: "stop",
-    state: "stopped",
-    destructive: true,
-  },
-  {
-    label: "Remove from Library",
-    icon: "delete",
-    state: "not_tracking",
-    destructive: true,
-  },
-];
-
-const CONTINUE_TRACKING_STATES: TrackingState[] = [
-  "casual",
-  "later",
-  "stopped",
-  "not_tracking",
-];
+import { SheetMenu } from "./sheet-menu";
+import { showMenuItems, type ShowSheetView } from "./show-menu-items";
 
 /**
- * A show's ⋯ menu — the content of the /show-menu sheet. Every action closes
- * it; the screen behind picks the change up when it's focused again. For a
- * show that isn't tracked (it may not even be stored) adding it to a list is
- * all it offers.
+ * The /show-menu sheet: a show's ⋯ menu as rows (Android, which has no native
+ * menus), and on every platform its note editor and list picker, which the
+ * iOS menu opens it straight into. Every action closes it; the screen behind
+ * picks the change up. For a show that isn't tracked (it may not even be
+ * stored) adding it to a list is all it offers.
  */
 export function ShowMenu({
   tvmazeId,
@@ -83,6 +43,17 @@ export function ShowMenu({
 
   const close = () => router.back();
 
+  // In the sheet, notes and lists are views of it; anything else closes it.
+  const items = showMenuItems(show, {
+    onChange: close,
+    openNotes: () => setActiveView("notes"),
+    openLists: () => setActiveView("lists"),
+    navigate: (go) => {
+      close();
+      go();
+    },
+  });
+
   const listPicker = (
     <ListPicker
       showId={show?.id ?? null}
@@ -91,38 +62,6 @@ export function ShowMenu({
       }
     />
   );
-
-  const row = (
-    label: string,
-    icon: IconName,
-    onPress: () => void,
-    options: {
-      destructive?: boolean;
-      favorite?: boolean;
-      subtitle?: string;
-    } = {},
-  ) => {
-    const color = options.destructive ? colors.destructive : colors.text;
-    return (
-      <Pressable key={label} style={styles.actionRow} onPress={onPress}>
-        <Icon
-          name={icon}
-          size={20}
-          color={options.favorite ? colors.favorite : color}
-        />
-        <View>
-          <ThemedText style={[styles.actionLabel, { color }]}>
-            {label}
-          </ThemedText>
-          {options.subtitle && (
-            <ThemedText style={[styles.subtitle, { color: colors.icon }]}>
-              {options.subtitle}
-            </ThemedText>
-          )}
-        </View>
-      </Pressable>
-    );
-  };
 
   const header = (
     <ThemedText style={styles.showTitle} numberOfLines={1}>
@@ -134,22 +73,10 @@ export function ShowMenu({
     return (
       <ThemedView style={styles.sheet}>
         {header}
-        {activeView === "lists"
-          ? listPicker
-          : row("Add to List…", "addToList", () => setActiveView("lists"))}
+        {activeView === "lists" ? listPicker : <SheetMenu items={items} />}
       </ThemedView>
     );
   }
-
-  const handleTrackingAction = (state: TrackingState) => {
-    changeTrackingState(show, state);
-    close();
-  };
-
-  const handleChangeArtwork = (kind: ArtworkKind) => {
-    close();
-    openArtworkPicker(show, kind);
-  };
 
   const handleSaveNote = () => {
     updateNotes(show.id, noteText.trim() || null);
@@ -178,14 +105,6 @@ export function ShowMenu({
       },
     ]);
   };
-
-  const visibleActions = ACTIONS.filter((action) => {
-    if (action.state === show.tracking_state) return false;
-    if (action.state === "active") {
-      return CONTINUE_TRACKING_STATES.includes(show.tracking_state);
-    }
-    return true;
-  });
 
   return (
     <ThemedView style={styles.sheet}>
@@ -235,54 +154,7 @@ export function ShowMenu({
           </View>
         </>
       ) : (
-        <>
-          {row(show.notes ? "Edit Notes" : "Add Notes", "notes", () =>
-            setActiveView("notes"),
-          )}
-          {row(
-            show.is_favorite === 1
-              ? "Remove from Favorites"
-              : "Add to Favorites",
-            show.is_favorite === 1 ? "favoriteFill" : "favorite",
-            () => {
-              setFavorite(show.id, show.is_favorite !== 1);
-              close();
-            },
-            { favorite: show.is_favorite === 1 },
-          )}
-          {show.mark_previous &&
-            row(
-              "Ask About Previous Episodes",
-              "skip",
-              () => {
-                setMarkPrevious(show.id, null);
-                close();
-              },
-              { subtitle: markPreviousSubtitle(show.mark_previous) },
-            )}
-          {canMarkEnded(show) &&
-            row(
-              show.marked_ended === 1 ? "Unmark as Ended" : "Mark as Ended",
-              show.marked_ended === 1 ? "unflag" : "flag",
-              () => {
-                setMarkedEnded(show.id, show.marked_ended !== 1);
-                close();
-              },
-            )}
-          {row("Add to List…", "addToList", () => setActiveView("lists"))}
-          {row("Change Poster", "poster", () => handleChangeArtwork("poster"))}
-          {row("Change Header", "header", () =>
-            handleChangeArtwork("backdrop"),
-          )}
-          {visibleActions.map((action) =>
-            row(
-              action.label,
-              action.icon,
-              () => handleTrackingAction(action.state),
-              { destructive: action.destructive },
-            ),
-          )}
-        </>
+        <SheetMenu items={items} />
       )}
     </ThemedView>
   );
@@ -300,18 +172,6 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: "700",
     marginBottom: 8,
-  },
-  actionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    paddingVertical: 13,
-  },
-  actionLabel: {
-    fontSize: 16,
-  },
-  subtitle: {
-    fontSize: 13,
   },
   textInput: {
     borderWidth: 1,

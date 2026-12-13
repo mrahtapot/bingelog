@@ -1,5 +1,9 @@
 import type { TrackedShow } from "@/src/lib/database/trackedShow";
-import { openShowSheet, showMenuItems } from "@/src/lib/show-actions";
+import {
+  nativeMenuHost,
+  openShowSheet,
+  showMenuItems,
+} from "./show-menu/show-menu-items";
 import { Link, router } from "expo-router";
 import type { ReactNode } from "react";
 import {
@@ -73,7 +77,11 @@ export function ShowLink({
         </Link.Trigger>
         <Link.Menu>
           {linkMenuItems(
-            menu ?? showMenuItems(show.tvmaze_id, show.name, show, onChange),
+            menu ??
+              showMenuItems(
+                show,
+                nativeMenuHost(show.tvmaze_id, show.name, onChange),
+              ),
           )}
         </Link.Menu>
       </Link>

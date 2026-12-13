@@ -18,7 +18,10 @@ import {
   type TrackedShow,
 } from "@/src/lib/database/trackedShow";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
-import { showMenuItems } from "@/src/lib/show-actions";
+import {
+  nativeMenuHost,
+  showMenuItems,
+} from "@/src/components/show-menu/show-menu-items";
 import { Image } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -186,7 +189,10 @@ export default function ListScreen() {
                   show={show}
                   onChange={load}
                   menu={[
-                    ...showMenuItems(show.tvmaze_id, show.name, show, load),
+                    ...showMenuItems(
+                      show,
+                      nativeMenuHost(show.tvmaze_id, show.name, load),
+                    ),
                     {
                       label: "List",
                       inline: true,

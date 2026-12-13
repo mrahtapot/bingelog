@@ -11,7 +11,11 @@ import { hasAired } from "@/src/lib/airing";
 import { getShowByTvmazeId } from "@/src/lib/database/trackedShow";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
 import { hasLiquidGlass } from "@/src/lib/platform";
-import { openShowSheet, showMenuItems } from "@/src/lib/show-actions";
+import {
+  nativeMenuHost,
+  openShowSheet,
+  showMenuItems,
+} from "@/src/components/show-menu/show-menu-items";
 import {
   airedProgress,
   buildSeasons,
@@ -174,10 +178,8 @@ export default function ShowDetailScreen() {
                   icon: { type: "sfSymbol" as const, name: sfSymbol("more") },
                   menu: toHeaderMenu(
                     showMenuItems(
-                      tvmazeId,
-                      name,
                       getShowByTvmazeId(tvmazeId),
-                      page.refresh,
+                      nativeMenuHost(tvmazeId, name, page.refresh),
                     ),
                   ),
                 },

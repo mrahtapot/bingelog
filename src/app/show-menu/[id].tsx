@@ -1,5 +1,5 @@
 import { ShowMenu } from "@/src/components/show-menu/show-menu";
-import type { ShowSheetView } from "@/src/lib/show-actions";
+import type { ShowSheetView } from "@/src/components/show-menu/show-menu-items";
 import { useLocalSearchParams } from "expo-router";
 
 /**
