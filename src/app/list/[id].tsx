@@ -5,13 +5,12 @@ import { ShowLink } from "@/src/components/show-link";
 import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
 import { useColors } from "@/src/hooks/use-colors";
-import { useLiveReload } from "@/src/hooks/use-live-reload";
+import { useLiveQuery } from "@/src/hooks/use-live-query";
 import {
   deleteList,
   getList,
   removeShowFromList,
   reorderList,
-  type List,
 } from "@/src/lib/database/lists";
 import {
   getShowsInList,
@@ -48,17 +47,16 @@ export default function ListScreen() {
   const colors = useColors();
   const { width } = useWindowDimensions();
 
-  const [list, setList] = useState<List | null>(null);
-  const [shows, setShows] = useState<TrackedShow[]>([]);
   const [dragging, setDragging] = useState(false);
 
-  const load = useCallback(() => {
-    setList(getList(listId));
-    setShows(getShowsInList(listId));
-  }, [listId]);
-
   // Also picks up changes made in the edit and add screens.
-  useLiveReload(load, ["lists", "list_shows", "tracked_shows"]);
+  const [{ list, shows }, load] = useLiveQuery(
+    useCallback(
+      () => ({ list: getList(listId), shows: getShowsInList(listId) }),
+      [listId],
+    ),
+    ["lists", "list_shows", "tracked_shows"],
+  );
 
   const openAddShows = useCallback(
     () => router.push({ pathname: "/list/add", params: { id: listId } }),

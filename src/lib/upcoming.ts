@@ -1,8 +1,30 @@
-import { dateFromKey, dateKey, localDayKey, todayKey } from "./airing";
-import type { Episode } from "./database/episodeCache";
-import type { TrackedShow } from "./database/trackedShow";
+import {
+  dateFromKey,
+  dateKey,
+  hasAired,
+  isDateOnly,
+  localDayKey,
+  todayKey,
+} from "./airing";
+import { type Episode, getUpcomingEpisodes } from "./database/episodeCache";
+import { getAllActiveShows, type TrackedShow } from "./database/trackedShow";
 
 export type UpcomingEpisode = Episode & { show: TrackedShow };
+
+/**
+ * What's coming up from the shows being watched, soonest first. An episode
+ * with a known time drops off once it's out — it's watchable now — while a
+ * date-only one stays for its whole day.
+ */
+export function getUpcoming(): UpcomingEpisode[] {
+  const shows = getAllActiveShows();
+  const showsById = new Map(shows.map((show) => [show.id, show]));
+  return getUpcomingEpisodes(shows.map((show) => show.id))
+    .map((episode) => ({ ...episode, show: showsById.get(episode.show_id)! }))
+    .filter(
+      (ep) => isDateOnly(ep.airs_at!) || !hasAired(ep.airs_at, ep.show.status),
+    );
+}
 
 export type DaySection = {
   /** `YYYY-MM-DD` */

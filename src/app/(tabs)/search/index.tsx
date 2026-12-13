@@ -1,7 +1,7 @@
 import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
 import { useColors } from "@/src/hooks/use-colors";
-import { useLiveReload } from "@/src/hooks/use-live-reload";
+import { useLiveQuery } from "@/src/hooks/use-live-query";
 import { useShowSearch } from "@/src/hooks/use-show-search";
 import { followShow } from "@/src/lib/database/sync";
 import { offerNotifications } from "@/src/lib/notifications";
@@ -11,7 +11,7 @@ import {
   removeFromLibrary,
 } from "@/src/lib/database/trackedShow";
 import { router, Stack } from "expo-router";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { Image } from "expo-image";
 import {
   ActivityIndicator,
@@ -28,14 +28,10 @@ export default function SearchScreen() {
   const { results, searching, error: searchError } = useShowSearch(query);
   const [actionError, setActionError] = useState<string | null>(null);
   const [tracking, setTracking] = useState<number | null>(null);
-  const [trackedShows, setTrackedShows] = useState<Set<number>>(new Set());
+  const [trackedShows, reloadTracked] = useLiveQuery(getLibraryTvmazeIds, [
+    "tracked_shows",
+  ]);
   const error = actionError ?? searchError;
-
-  const reloadTracked = useCallback(
-    () => setTrackedShows(getLibraryTvmazeIds()),
-    [],
-  );
-  useLiveReload(reloadTracked, ["tracked_shows"]);
 
   const handleTrackShow = async (tvmazeId: number) => {
     setTracking(tvmazeId);

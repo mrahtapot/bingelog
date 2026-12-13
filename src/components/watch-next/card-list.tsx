@@ -1,11 +1,4 @@
-import { useColors } from "@/src/hooks/use-colors";
-import {
-  ActivityIndicator,
-  FlatList,
-  StyleSheet,
-  View,
-  type ListRenderItem,
-} from "react-native";
+import { FlatList, StyleSheet, View, type ListRenderItem } from "react-native";
 import { ThemedText } from "../themed-text";
 
 interface CardListProps<T> {
@@ -13,7 +6,6 @@ interface CardListProps<T> {
   keyExtractor: (item: T) => string;
   renderItem: ListRenderItem<T>;
   emptyText: string;
-  loading: boolean;
 }
 
 export function CardList<T>({
@@ -21,18 +13,7 @@ export function CardList<T>({
   keyExtractor,
   renderItem,
   emptyText,
-  loading,
 }: CardListProps<T>) {
-  const colors = useColors();
-
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.tint} />
-      </View>
-    );
-  }
-
   return (
     <FlatList
       data={data}

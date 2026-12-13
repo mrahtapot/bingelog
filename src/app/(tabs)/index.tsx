@@ -3,59 +3,22 @@ import { CheckButton } from "@/src/components/check-button";
 import { CardList } from "@/src/components/watch-next/card-list";
 import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
-import { useLiveReload } from "@/src/hooks/use-live-reload";
-import {
-  type Episode,
-  getNextUnwatchedEpisode,
-} from "@/src/lib/database/episodeCache";
-import { getIncludeSkipped } from "@/src/lib/settings";
-import {
-  getAllActiveShows,
-  type TrackedShow,
-} from "@/src/lib/database/trackedShow";
+import { useLiveQuery } from "@/src/hooks/use-live-query";
 import { addWatchEvent } from "@/src/lib/database/watchEvent";
 import { formatEpisodeCode } from "@/src/lib/format";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
+import {
+  getWatchNextEpisodes,
+  type WatchNextEpisode,
+} from "@/src/lib/watch-next";
 import { router } from "expo-router";
-import { useCallback, useState } from "react";
 import { StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-
-type WatchNextEpisode = Episode & {
-  unwatched_count: number;
-  show: TrackedShow;
-};
 
 export default function WatchNextScreen() {
   const insets = useSafeAreaInsets();
 
-  const [episodes, setEpisodes] = useState<WatchNextEpisode[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const loadEpisodes = useCallback(() => {
-    setLoading(true);
-    try {
-      const activeShows = getAllActiveShows();
-      const includeSkipped = getIncludeSkipped();
-      const episodesWithShows: WatchNextEpisode[] = [];
-
-      for (const show of activeShows) {
-        const episode = getNextUnwatchedEpisode(show.id, { includeSkipped });
-        if (episode) {
-          episodesWithShows.push({
-            ...episode,
-            show,
-          });
-        }
-      }
-
-      setEpisodes(episodesWithShows);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useLiveReload(loadEpisodes, [
+  const [episodes, loadEpisodes] = useLiveQuery(getWatchNextEpisodes, [
     "tracked_shows",
     "episode_cache",
     "watch_events",
@@ -122,7 +85,6 @@ export default function WatchNextScreen() {
       <CardList
         data={episodes}
         keyExtractor={(item) => `${item.show_id}-${item.id}`}
-        loading={loading}
         emptyText="No episodes to watch"
         renderItem={renderEpisode}
       />

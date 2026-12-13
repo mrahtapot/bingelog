@@ -2,12 +2,11 @@ import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
 import { Icon, sfSymbol } from "@/src/components/icon";
 import { useColors } from "@/src/hooks/use-colors";
-import { useLiveReload } from "@/src/hooks/use-live-reload";
+import { useLiveQuery } from "@/src/hooks/use-live-query";
 import { getAllLists, type ListSummary } from "@/src/lib/database/lists";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
 import { Image } from "expo-image";
 import { router, Stack } from "expo-router";
-import { useCallback, useState } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 
 const POSTER_WIDTH = 50;
@@ -17,12 +16,11 @@ const POSTER_STEP = 28;
 
 export default function ListsScreen() {
   const colors = useColors();
-  const [lists, setLists] = useState<ListSummary[]>([]);
-
-  useLiveReload(
-    useCallback(() => setLists(getAllLists()), []),
-    ["lists", "list_shows", "tracked_shows"],
-  );
+  const [lists] = useLiveQuery(getAllLists, [
+    "lists",
+    "list_shows",
+    "tracked_shows",
+  ]);
 
   const newList = () => router.push("/list/edit");
 

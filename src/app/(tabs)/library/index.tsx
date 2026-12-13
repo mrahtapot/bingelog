@@ -12,7 +12,7 @@ import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
 import { useColors } from "@/src/hooks/use-colors";
 import { useLibraryPreferences } from "@/src/hooks/use-library-preferences";
-import { useLiveReload } from "@/src/hooks/use-live-reload";
+import { useLiveQuery } from "@/src/hooks/use-live-query";
 import {
   buildLibrary,
   getLibraryShows,
@@ -23,7 +23,6 @@ import type { ShowCategory } from "@/src/lib/library-preferences";
 import { router, Stack } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   Pressable,
   StyleSheet,
@@ -77,19 +76,16 @@ export default function LibraryScreen() {
   // Follows rotation and iPad multitasking, unlike a one-off measurement.
   const { width: screenWidth } = useWindowDimensions();
 
-  const [shows, setShows] = useState<LibraryShow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [shows, loadShows] = useLiveQuery(getLibraryShows, [
+    "tracked_shows",
+    "episode_cache",
+    "watch_events",
+  ]);
   const [preferences, updatePreferences] = useLibraryPreferences();
   const [dragging, setDragging] = useState(false);
   const [collapsedCategories, setCollapsedCategories] = useState<
     Set<ShowCategory>
   >(new Set(["casual"]));
-
-  const loadShows = useCallback(() => {
-    setShows(getLibraryShows());
-    setLoading(false);
-  }, []);
-  useLiveReload(loadShows, ["tracked_shows", "episode_cache", "watch_events"]);
 
   const toggleCategory = (category: ShowCategory) => {
     setCollapsedCategories((prev) => {
@@ -211,7 +207,7 @@ export default function LibraryScreen() {
     <ThemedView style={styles.container}>
       {header}
       <FlatList
-        data={loading ? [] : items}
+        data={items}
         keyExtractor={(item) => item.key}
         renderItem={renderItem}
         contentContainerStyle={styles.listContainer}
@@ -219,13 +215,9 @@ export default function LibraryScreen() {
         scrollEnabled={!dragging}
         ListEmptyComponent={
           <View style={styles.centerContainer}>
-            {loading ? (
-              <ActivityIndicator size="large" color={colors.tint} />
-            ) : (
-              <ThemedText style={styles.emptyText}>
-                No shows in library
-              </ThemedText>
-            )}
+            <ThemedText style={styles.emptyText}>
+              No shows in library
+            </ThemedText>
           </View>
         }
       />
