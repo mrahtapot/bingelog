@@ -1,9 +1,8 @@
 import { Card } from "@/src/components/card";
+import { CheckButton } from "@/src/components/check-button";
 import { CardList } from "@/src/components/watch-next/card-list";
 import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
-import { Icon } from "@/src/components/icon";
-import { useColors } from "@/src/hooks/use-colors";
 import { useLiveReload } from "@/src/hooks/use-live-reload";
 import {
   type Episode,
@@ -19,7 +18,7 @@ import { formatEpisodeCode } from "@/src/lib/format";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
 import { router } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type WatchNextEpisode = Episode & {
@@ -28,12 +27,10 @@ type WatchNextEpisode = Episode & {
 };
 
 export default function WatchNextScreen() {
-  const colors = useColors();
   const insets = useSafeAreaInsets();
 
   const [episodes, setEpisodes] = useState<WatchNextEpisode[]>([]);
   const [loading, setLoading] = useState(true);
-  const [marking, setMarking] = useState<number | null>(null);
 
   const loadEpisodes = useCallback(() => {
     setLoading(true);
@@ -65,8 +62,7 @@ export default function WatchNextScreen() {
     "user_preferences",
   ]);
 
-  const handleMarkWatched = async (episode: WatchNextEpisode) => {
-    setMarking(episode.id);
+  const handleMarkWatched = (episode: WatchNextEpisode) => {
     try {
       addWatchEvent({
         show_id: episode.show_id,
@@ -78,8 +74,6 @@ export default function WatchNextScreen() {
       loadEpisodes();
     } catch (error) {
       console.error("Failed to mark episode as watched:", error);
-    } finally {
-      setMarking(null);
     }
   };
 
@@ -93,17 +87,11 @@ export default function WatchNextScreen() {
         imageUrl={imageUrl ?? undefined}
         onPress={() => router.push(`/show/${item.show.tvmaze_id}`)}
         right={
-          <Pressable
-            style={[styles.checkButton, { borderColor: colors.text }]}
+          <CheckButton
+            checked={false}
+            size="large"
             onPress={() => handleMarkWatched(item)}
-            disabled={marking === item.id}
-          >
-            {marking === item.id ? (
-              <ActivityIndicator size="small" color={colors.text} />
-            ) : (
-              <Icon name="check" size={22} color={colors.text} />
-            )}
-          </Pressable>
+          />
         }
       >
         <ThemedText style={styles.showName} numberOfLines={1}>
@@ -160,13 +148,5 @@ const styles = StyleSheet.create({
   unwatchedCount: {
     fontSize: 12,
     opacity: 0.6,
-  },
-  checkButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 2,
-    justifyContent: "center",
-    alignItems: "center",
   },
 });
