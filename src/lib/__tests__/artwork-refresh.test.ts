@@ -1,7 +1,8 @@
 import { beforeAll, expect, jest, test } from "@jest/globals";
 import { addShow, setEpisodes, watch } from "../../../test/fixtures";
-import { getTmdbArtwork } from "../api/tmdb";
-import { getUpdates } from "../api/tvmaze";
+import { tvmazeShow } from "../../../test/tvmaze";
+import { findTmdbId, getTmdbArtwork } from "../api/tmdb";
+import { getShow, getUpdates } from "../api/tvmaze";
 import { initializeDatabase } from "../database/db";
 import { addShowToList, createList } from "../database/lists";
 import { setPreference } from "../database/preferences";
@@ -14,17 +15,28 @@ import {
 } from "../database/trackedShow";
 import { tmdbImageUrl } from "../images";
 
-jest.mock("../api/tvmaze", () => ({ getUpdates: jest.fn() }));
-jest.mock("../api/tmdb", () => ({ getTmdbArtwork: jest.fn() }));
+jest.mock("../api/tvmaze", () => ({
+  getShow: jest.fn(),
+  getUpdates: jest.fn(),
+}));
+jest.mock("../api/tmdb", () => ({
+  findTmdbId: jest.fn(),
+  getTmdbArtwork: jest.fn(),
+}));
 
 const HOUR = 3_600_000;
 // The schedule's own bookkeeping, in user_preferences (see sync.ts).
 const DAILY_KEY = "artwork_refreshed_daily_at";
+/** A TMDB ID TMDB has dropped, though its lookup still gives it. */
+const DROPPED_ID = 99;
 
 const requested = new Set<number>();
 jest.mocked(getUpdates).mockResolvedValue({});
+jest.mocked(getShow).mockImplementation(async (id) => tvmazeShow(id));
+jest.mocked(findTmdbId).mockResolvedValue(DROPPED_ID);
 jest.mocked(getTmdbArtwork).mockImplementation(async (tmdbId) => {
   requested.add(tmdbId);
+  if (tmdbId === DROPPED_ID) return null;
   return { poster_path: `/${tmdbId}-new.jpg`, backdrop_path: null };
 });
 
@@ -84,4 +96,16 @@ test("past a hundred unended shows, they're checked daily instead", async () => 
 
   setPreference(DAILY_KEY, Date.now() - 25 * HOUR);
   expect(await syncAnHourLater()).toHaveLength(104);
+});
+
+test("a dropped TMDB ID is asked about once, then TVmaze's artwork stands in", async () => {
+  const dropped = addShow({ tmdb_id: DROPPED_ID });
+  setPreference(DAILY_KEY, Date.now() - 25 * HOUR);
+  await syncAnHourLater();
+
+  const askedAbout = jest
+    .mocked(getTmdbArtwork)
+    .mock.calls.filter(([tmdbId]) => tmdbId === DROPPED_ID);
+  expect(askedAbout).toHaveLength(1);
+  expect(getDefaultArtwork(dropped).tmdb_id).toBeNull();
 });

@@ -121,13 +121,14 @@ function pickBackdrop(images: TvmazeShowImage[]): string | null {
  * TVmaze's stand in for whatever TMDB lacks, and for all of it when TMDB
  * doesn't have the show — then `tmdb_id` is null, so the artwork refresh
  * looks again (see refreshArtwork). A stored TMDB ID that TMDB no longer
- * knows is looked up afresh. When TMDB can't be reached, `stored` stays as
- * it is if it's TMDB's, rather than giving way to TVmaze's until the next
- * refresh.
+ * knows is looked up afresh, as is `droppedId`, one the caller already found
+ * gone. When TMDB can't be reached, `stored` stays as it is if it's TMDB's,
+ * rather than giving way to TVmaze's until the next refresh.
  */
 async function fetchArtwork(
   show: TvmazeShowWithEmbeds,
   stored: ShowArtwork | null,
+  droppedId: number | null = null,
 ): Promise<ShowArtwork> {
   const fallback: ShowArtwork = {
     tmdb_id: null,
@@ -137,7 +138,11 @@ async function fetchArtwork(
   };
 
   try {
-    const tmdb = await lookUpTmdbArtwork(show, stored?.tmdb_id ?? null);
+    const tmdb = await lookUpTmdbArtwork(
+      show,
+      stored?.tmdb_id ?? null,
+      droppedId,
+    );
     if (!tmdb) return fallback;
 
     return {
@@ -158,19 +163,24 @@ async function fetchArtwork(
 /**
  * The show's TMDB ID and artwork: the stored ID's, or — with none stored, or
  * one TMDB has since dropped — the ID TMDB finds for it now. Null when TMDB
- * doesn't have the show.
+ * doesn't have the show. TMDB's lookup can go on giving a dropped ID for a
+ * while; that counts as not having the show, rather than asking about the
+ * ID again.
  */
 async function lookUpTmdbArtwork(
   show: TvmazeShowWithEmbeds,
   storedId: number | null,
+  droppedId: number | null,
 ) {
+  let dropped = droppedId;
   if (storedId !== null) {
     const artwork = await getTmdbArtwork(storedId);
     if (artwork) return { id: storedId, ...artwork };
+    dropped = storedId;
   }
 
   const foundId = await findTmdbId(show.externals);
-  if (foundId === null) return null;
+  if (foundId === null || foundId === dropped) return null;
   const artwork = await getTmdbArtwork(foundId);
   return artwork && { id: foundId, ...artwork };
 }
@@ -478,7 +488,9 @@ async function fetchCurrentArtwork(
 ): Promise<ShowArtwork> {
   const tmdb =
     show.tmdb_id === null ? null : await getTmdbArtwork(show.tmdb_id);
-  if (!tmdb) return fetchArtwork(await getShow(show.tvmaze_id), null);
+  if (!tmdb) {
+    return fetchArtwork(await getShow(show.tvmaze_id), null, show.tmdb_id);
+  }
 
   return {
     tmdb_id: show.tmdb_id,

@@ -127,6 +127,18 @@ describe("artwork on sync", () => {
     });
   });
 
+  test("a dropped TMDB ID that TMDB's lookup still gives is asked about once", async () => {
+    const { id, tvmazeId } = await trackShow();
+    // The lookup still gives the show's ID (see trackShow), now dropped.
+    mocked.getTmdbArtwork.mockClear().mockResolvedValue(null);
+    await syncShow(id);
+    expect(mocked.getTmdbArtwork).toHaveBeenCalledTimes(1);
+    expect(getDefaultArtwork(id)).toMatchObject({
+      tmdb_id: null,
+      poster_url: `https://tvmaze.test/${tvmazeId}/medium.jpg`,
+    });
+  });
+
   test("a show TMDB no longer has gets TVmaze's", async () => {
     const { id, tvmazeId } = await trackShow();
     mocked.getTmdbArtwork.mockResolvedValue(null);
