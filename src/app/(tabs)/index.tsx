@@ -9,7 +9,7 @@ import {
   type Episode,
   getNextUnwatchedEpisode,
 } from "@/src/lib/database/episodeCache";
-import { getIncludeSkipped } from "@/src/lib/database/preferences";
+import { getIncludeSkipped } from "@/src/lib/settings";
 import {
   getAllActiveShows,
   type TrackedShow,

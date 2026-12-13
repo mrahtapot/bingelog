@@ -7,12 +7,7 @@ import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
 import { useColors } from "@/src/hooks/use-colors";
 import { useLiveReload } from "@/src/hooks/use-live-reload";
-import {
-  useLibraryPreferences,
-  type LibraryPreferences,
-  type ShowCategory,
-  type SortOrder,
-} from "@/src/hooks/use-library-preferences";
+import { useLibraryPreferences } from "@/src/hooks/use-library-preferences";
 import { getAiredProgress } from "@/src/lib/database/episodeCache";
 import {
   getAllTrackedShows,
@@ -20,6 +15,11 @@ import {
 } from "@/src/lib/database/trackedShow";
 import { formatYearRange } from "@/src/lib/format";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
+import type {
+  LibraryPreferences,
+  ShowCategory,
+  SortOrder,
+} from "@/src/lib/library-preferences";
 import { showState } from "@/src/lib/show-state";
 import { router, Stack } from "expo-router";
 import { useCallback, useMemo, useState } from "react";

@@ -1,10 +1,7 @@
 import { GroupedRow, GroupedSection } from "@/src/components/grouped-list";
 import { useColors } from "@/src/hooks/use-colors";
 import { exportData, importData } from "@/src/lib/database/backup";
-import {
-  getIncludeSkipped,
-  setIncludeSkipped,
-} from "@/src/lib/database/preferences";
+import { getIncludeSkipped, setIncludeSkipped } from "@/src/lib/settings";
 import * as DocumentPicker from "expo-document-picker";
 import { Stack } from "expo-router";
 import { useState } from "react";

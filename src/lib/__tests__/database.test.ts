@@ -15,6 +15,7 @@ import {
   getUpcomingEpisodes,
 } from "../database/episodeCache";
 import { MIGRATIONS } from "../database/migrations";
+import { setPreference } from "../database/preferences";
 import { addShowToList, createList } from "../database/lists";
 import {
   clearSettledEndedMarks,
@@ -27,6 +28,11 @@ import {
   removeWatchEvent,
   updateWatchEventEpisodeNumbers,
 } from "../database/watchEvent";
+import {
+  getLibraryPreferences,
+  LIBRARY_PREFERENCES_KEY,
+  setFavoriteOrder,
+} from "../library-preferences";
 
 beforeAll(() => initializeDatabase());
 
@@ -242,6 +248,37 @@ test("an ended mark TVmaze agrees with is cleared; others stay", () => {
   clearSettledEndedMarks();
   expect(getShowById(settled).marked_ended).toBe(0);
   expect(getShowById(ongoing).marked_ended).toBe(1);
+});
+
+describe("library preferences", () => {
+  test("fill in what an older version didn't store", () => {
+    setPreference(LIBRARY_PREFERENCES_KEY, {
+      sort: "last-watched",
+      // A duplicate, and a group this version doesn't have.
+      categoryOrder: ["finished", "retired", "watching", "finished"],
+    });
+    const prefs = getLibraryPreferences();
+    expect(prefs.sort).toBe("last-watched");
+    expect(prefs.filters.casual).toBe(true);
+    expect(prefs.categoryOrder).toEqual([
+      "favorite",
+      "finished",
+      "watching",
+      "up-to-date-renewed",
+      "up-to-date-pending",
+      "later",
+      "stopped",
+      "casual",
+    ]);
+  });
+
+  test("an import's favourites order leaves the rest alone", () => {
+    setFavoriteOrder([3, 1, 2]);
+    expect(getLibraryPreferences()).toMatchObject({
+      sort: "last-watched",
+      favoriteOrder: [3, 1, 2],
+    });
+  });
 });
 
 test("fixture IDs never repeat", () => {

@@ -1,10 +1,10 @@
 import { useColors } from "@/src/hooks/use-colors";
-import {
-  useLibraryPreferences,
-  type LibraryView,
-  type ShowCategory,
-  type SortOrder,
-} from "@/src/hooks/use-library-preferences";
+import { useLibraryPreferences } from "@/src/hooks/use-library-preferences";
+import type {
+  LibraryView,
+  ShowCategory,
+  SortOrder,
+} from "@/src/lib/library-preferences";
 import { SHOW_STATE_LABELS } from "@/src/lib/show-state";
 import { useEffect, useRef, useState } from "react";
 import {

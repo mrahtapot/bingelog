@@ -1,7 +1,3 @@
-import {
-  PREF_KEY as LIBRARY_PREFERENCES_KEY,
-  setFavoriteOrder,
-} from "@/src/hooks/use-library-preferences";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import * as SQLite from "expo-sqlite";
@@ -9,6 +5,10 @@ import { todayKey } from "../airing";
 import { refreshEpisodeNotifications } from "../notifications";
 import { db, migrate, schemaVersion } from "./db";
 import { MIGRATIONS } from "./migrations";
+import {
+  LIBRARY_PREFERENCES_KEY,
+  setFavoriteOrder,
+} from "../library-preferences";
 import { setPreference } from "./preferences";
 import { LAST_SYNC_KEY, syncFinished } from "./sync";
 
