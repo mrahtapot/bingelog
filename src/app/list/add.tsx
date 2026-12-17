@@ -189,7 +189,7 @@ export default function AddToListScreen() {
             <ThemedText style={[styles.section, { color: colors.icon }]}>
               Your library
             </ThemedText>
-          ) : null
+          ) : undefined
         }
         ListEmptyComponent={
           search.searching ? (
@@ -198,7 +198,7 @@ export default function AddToListScreen() {
             <ThemedText style={[styles.message, { color: colors.icon }]}>
               No shows found
             </ThemedText>
-          ) : null
+          ) : undefined
         }
       />
     </ThemedView>

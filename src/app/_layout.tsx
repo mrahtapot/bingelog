@@ -2,15 +2,11 @@ import { initializeDatabase } from "@/src/lib/database/db";
 import { syncIfDue } from "@/src/lib/database/sync";
 import {
   dismissDeliveredNotifications,
+  hideNotificationsWhileOpen,
   refreshEpisodeNotifications,
 } from "@/src/lib/notifications";
 import { hasLiquidGlass } from "@/src/lib/platform";
-import {
-  DarkTheme,
-  DefaultTheme,
-  ThemeProvider,
-} from "@react-navigation/native";
-import { Stack } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { AppState, Platform } from "react-native";
@@ -24,6 +20,7 @@ export const unstable_settings = {
 };
 
 initializeDatabase();
+hideNotificationsWhileOpen();
 
 /**
  * The platform's own bottom sheet — iOS's sheet, Android's Material bottom

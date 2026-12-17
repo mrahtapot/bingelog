@@ -169,7 +169,7 @@ export default function SearchScreen() {
                     No results found
                   </ThemedText>
                 </View>
-              ) : null
+              ) : undefined
             }
           />
         )}

@@ -75,7 +75,7 @@ export async function importData(fileUri: string) {
   const directory = db.databasePath.slice(0, db.databasePath.lastIndexOf("/"));
   const copy = new File(toUri(directory), IMPORT_NAME);
   if (copy.exists) copy.delete();
-  copy.write(bytes);
+  copy.writeSync(bytes);
 
   try {
     const imported = SQLite.openDatabaseSync(IMPORT_NAME);

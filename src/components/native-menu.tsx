@@ -1,5 +1,4 @@
-import type { NativeStackHeaderItemMenu } from "@react-navigation/native-stack";
-import { Link } from "expo-router";
+import { Link, type NativeStackHeaderItemMenu } from "expo-router";
 import type { ReactElement } from "react";
 import { type IconName, sfSymbol } from "./icon";
 

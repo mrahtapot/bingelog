@@ -73,6 +73,21 @@ export function buildDayNotification(episodes: NotifiableEpisode[]): {
 }
 
 /**
+ * Keeps the digest from popping up while the app is open, where what's new is
+ * already on screen. Without a handler, Expo shows it.
+ */
+export function hideNotificationsWhileOpen(): void {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: false,
+      shouldShowList: false,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    }),
+  });
+}
+
+/**
  * Clears already-delivered digests from the notification tray. Once you're in
  * the app you can see what's new, so leaving them piled up serves no purpose.
  */

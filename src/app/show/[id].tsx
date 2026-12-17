@@ -24,11 +24,12 @@ import {
 } from "@/src/lib/show-episodes";
 import { type ShowState, showState } from "@/src/lib/show-state";
 import {
+  Stack,
   useIsFocused,
-  useNavigationState,
+  useLocalSearchParams,
   useRoute,
-} from "@react-navigation/native";
-import { Stack, useLocalSearchParams } from "expo-router";
+} from "expo-router";
+import { useNavigationState } from "expo-router/react-navigation";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useMemo, useState } from "react";
 import {
