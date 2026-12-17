@@ -151,14 +151,19 @@ export function useShowPage(tvmazeId: number) {
   }, [tvmazeId, showStored]);
 
   useEffect(() => {
+    // Shows a stored show as soon as the page is up, then syncs it.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
   }, [load]);
 
   // After the ⋯ menu, the artwork picker or a sync — pick up what changed
   // from the database, without the full reload (which also re-syncs). A show
   // removed from the database is loaded from TVmaze again.
-  const localIdRef = useRef<number | null>(null);
-  localIdRef.current = show?.localId ?? null;
+  const localId = show?.localId ?? null;
+  const localIdRef = useRef(localId);
+  useEffect(() => {
+    localIdRef.current = localId;
+  }, [localId]);
   const refresh = useCallback(() => {
     const localShow = getShowByTvmazeId(tvmazeId);
     if (localShow && !isListOnly(localShow)) showStored(localShow);
@@ -171,8 +176,6 @@ export function useShowPage(tvmazeId: number) {
     }, [refresh]),
     ["tracked_shows", "episode_cache", "watch_events"],
   );
-
-  const localId = show?.localId ?? null;
 
   const reloadWatches = () => {
     if (localId !== null) {

@@ -154,6 +154,8 @@ export async function refreshEpisodeNotifications(): Promise<void> {
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
       name: "Episode releases",
+      // The rule misses this export; TypeScript checks it's there.
+      // eslint-disable-next-line import/namespace
       importance: Notifications.AndroidImportance.DEFAULT,
     });
   }

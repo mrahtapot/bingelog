@@ -17,13 +17,17 @@ export function useShowSearch(query: string) {
   const [error, setError] = useState<string | null>(null);
 
   const q = query.trim();
+
+  // Emptying the query clears the last answer. Done while rendering, so the
+  // old results don't show for another frame.
+  if (!q && (results !== null || searching || error !== null)) {
+    setResults(null);
+    setSearching(false);
+    setError(null);
+  }
+
   useEffect(() => {
-    if (!q) {
-      setResults(null);
-      setSearching(false);
-      setError(null);
-      return;
-    }
+    if (!q) return;
 
     let latest = true;
     const timer = setTimeout(async () => {
