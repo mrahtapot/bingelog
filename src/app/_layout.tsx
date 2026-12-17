@@ -1,11 +1,11 @@
 import { initializeDatabase } from "@/src/lib/database/db";
-import { syncIfDue } from "@/src/lib/database/sync";
 import {
   dismissDeliveredNotifications,
   hideNotificationsWhileOpen,
   refreshEpisodeNotifications,
 } from "@/src/lib/notifications";
 import { hasLiquidGlass } from "@/src/lib/platform";
+import { syncIfDue } from "@/src/lib/sync/sync-library";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";

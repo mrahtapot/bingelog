@@ -13,13 +13,13 @@ import { getEpisodes, getShow } from "../api/tvmaze";
 import { ApiError } from "../errors";
 import { initializeDatabase } from "../database/db";
 import { getEpisodesForShow } from "../database/episodeCache";
-import { syncShow, trackNewShow } from "../database/sync";
 import {
   getDefaultArtwork,
   getShowById,
   setMarkedEnded,
 } from "../database/trackedShow";
 import { tmdbImageUrl } from "../images";
+import { syncShow, trackNewShow } from "../sync/sync-show";
 
 jest.mock("../api/tvmaze", () => ({
   getShow: jest.fn(),

@@ -3,7 +3,7 @@ import { ThemedView } from "@/src/components/themed-view";
 import { useColors } from "@/src/hooks/use-colors";
 import { useLiveQuery } from "@/src/hooks/use-live-query";
 import { useShowSearch } from "@/src/hooks/use-show-search";
-import { followShow } from "@/src/lib/database/sync";
+import { followShow } from "@/src/lib/sync/sync-show";
 import { offerNotifications } from "@/src/lib/notifications";
 import {
   getLibraryTvmazeIds,

@@ -1,11 +1,6 @@
 import { askAboutPreviousEpisodes } from "@/src/components/show/ask-previous-episodes";
 import { getEpisodesForShow } from "@/src/lib/database/episodeCache";
 import {
-  fetchShowFromApi,
-  followShow,
-  syncShow,
-} from "@/src/lib/database/sync";
-import {
   getDefaultArtwork,
   getShowById,
   getShowByTvmazeId,
@@ -29,6 +24,11 @@ import {
   toShowEpisode,
   type WatchInfo,
 } from "@/src/lib/show-episodes";
+import {
+  fetchShowFromApi,
+  followShow,
+  syncShow,
+} from "@/src/lib/sync/sync-show";
 import { logWatchedNow } from "@/src/lib/watch-actions";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";

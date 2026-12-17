@@ -6,7 +6,6 @@ import { getShow, getUpdates } from "../api/tvmaze";
 import { initializeDatabase } from "../database/db";
 import { addShowToList, createList } from "../database/lists";
 import { setPreference } from "../database/preferences";
-import { LAST_SYNC_KEY, syncIfDue } from "../database/sync";
 import {
   getDefaultArtwork,
   getShowById,
@@ -14,6 +13,7 @@ import {
   setMarkedEnded,
 } from "../database/trackedShow";
 import { tmdbImageUrl } from "../images";
+import { LAST_SYNC_KEY, syncIfDue } from "../sync/sync-library";
 
 jest.mock("../api/tvmaze", () => ({
   getShow: jest.fn(),
@@ -25,7 +25,7 @@ jest.mock("../api/tmdb", () => ({
 }));
 
 const HOUR = 3_600_000;
-// The schedule's own bookkeeping, in user_preferences (see sync.ts).
+// The schedule's own bookkeeping, in user_preferences (see sync/artwork.ts).
 const DAILY_KEY = "artwork_refreshed_daily_at";
 /** A TMDB ID TMDB has dropped, though its lookup still gives it. */
 const DROPPED_ID = 99;

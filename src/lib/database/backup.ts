@@ -3,6 +3,7 @@ import * as Sharing from "expo-sharing";
 import * as SQLite from "expo-sqlite";
 import { todayKey } from "../airing";
 import { refreshEpisodeNotifications } from "../notifications";
+import { LAST_SYNC_KEY, syncFinished } from "../sync/sync-library";
 import { db, migrate, schemaVersion } from "./db";
 import { MIGRATIONS } from "./migrations";
 import {
@@ -10,7 +11,6 @@ import {
   setFavoriteOrder,
 } from "../library-preferences";
 import { setPreference } from "./preferences";
-import { LAST_SYNC_KEY, syncFinished } from "./sync";
 
 /**
  * Exporting and importing everything the user has made: shows, episodes,

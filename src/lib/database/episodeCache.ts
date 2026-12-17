@@ -18,7 +18,7 @@ export type Episode = {
   runtime: number | null;
 };
 
-/** Specials are filed as season 0, numbered in air order (see sync.ts). */
+/** Specials are filed as season 0, numbered in air order (see toEpisodeRows). */
 export const SPECIALS_SEASON = 0;
 
 /**

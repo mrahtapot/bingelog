@@ -7,7 +7,7 @@ import {
   type TrackingState,
 } from "./database/trackedShow";
 import { offerNotifications } from "./notifications";
-import { fetchShowFromApi, syncShow } from "./database/sync";
+import { fetchShowFromApi, syncShow } from "./sync/sync-show";
 
 /**
  * What can be done with a show beyond a single write — shared by the native
