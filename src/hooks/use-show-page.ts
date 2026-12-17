@@ -17,7 +17,6 @@ import {
   updateShowMetadata,
 } from "@/src/lib/database/trackedShow";
 import {
-  addMultipleWatchEvents,
   getWatchEventsForShow,
   removeWatchEvent,
 } from "@/src/lib/database/watchEvent";
@@ -30,6 +29,7 @@ import {
   toShowEpisode,
   type WatchInfo,
 } from "@/src/lib/show-episodes";
+import { logWatchedNow } from "@/src/lib/watch-actions";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { useLiveReload } from "./use-live-reload";
@@ -185,15 +185,7 @@ export function useShowPage(tvmazeId: number) {
 
   const logWatches = (watched: ShowEpisode[]) => {
     if (localId === null) return;
-    addMultipleWatchEvents(
-      watched.map((ep) => ({
-        show_id: localId,
-        tvmaze_episode_id: ep.tvmazeId,
-        season_number: ep.seasonNumber,
-        episode_number: ep.episodeNumber,
-        watch_date: new Date().toISOString(),
-      })),
-    );
+    logWatchedNow(localId, watched);
     reloadWatches();
   };
 

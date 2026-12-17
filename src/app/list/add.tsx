@@ -4,14 +4,13 @@ import { ThemedView } from "@/src/components/themed-view";
 import { useColors } from "@/src/hooks/use-colors";
 import { useShowSearch } from "@/src/hooks/use-show-search";
 import { addShowToList, removeShowFromList } from "@/src/lib/database/lists";
-import { fetchShowFromApi } from "@/src/lib/database/sync";
 import {
   getAllTrackedShows,
   getShowByTvmazeId,
   getShowsInList,
-  saveShowForList,
 } from "@/src/lib/database/trackedShow";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
+import { ensureShowStored } from "@/src/lib/show-actions";
 import { Image } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useMemo, useState } from "react";
@@ -84,9 +83,9 @@ export default function AddToListScreen() {
 
   const toggle = async (tvmazeId: number) => {
     if (pending.has(tvmazeId)) return;
-    const stored = getShowByTvmazeId(tvmazeId);
 
     if (inList.has(tvmazeId)) {
+      const stored = getShowByTvmazeId(tvmazeId);
       if (stored) removeShowFromList(listId, stored.id);
       setInList((prev) => {
         const next = new Set(prev);
@@ -98,10 +97,7 @@ export default function AddToListScreen() {
 
     setPendingFor(tvmazeId, true);
     try {
-      const showId =
-        stored?.id ??
-        saveShowForList((await fetchShowFromApi(tvmazeId)).metadata);
-      addShowToList(listId, showId);
+      addShowToList(listId, await ensureShowStored(tvmazeId));
       setInList((prev) => new Set(prev).add(tvmazeId));
     } catch {
       setAddError("Couldn't add that show.");

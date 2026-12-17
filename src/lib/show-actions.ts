@@ -1,16 +1,30 @@
-import { syncShow } from "./database/sync";
 import {
+  getShowByTvmazeId,
   removeFromLibrary,
+  saveShowForList,
   setTrackingState,
   type TrackedShow,
   type TrackingState,
 } from "./database/trackedShow";
 import { offerNotifications } from "./notifications";
+import { fetchShowFromApi, syncShow } from "./database/sync";
 
 /**
- * What a show's menu actions do beyond a single write — shared by the
- * native iOS menus and the ⋯ sheet (see components/show-menu).
+ * What can be done with a show beyond a single write — shared by the native
+ * iOS menus, the ⋯ sheet (see components/show-menu) and a list's Add screen.
  */
+
+/**
+ * Makes sure the show is stored, e.g. before it goes in a list, and returns
+ * its local ID. One that isn't stored yet is fetched from TVmaze and saved as
+ * not tracked; one that is stays as it is.
+ */
+export async function ensureShowStored(tvmazeId: number): Promise<number> {
+  const stored = getShowByTvmazeId(tvmazeId);
+  if (stored) return stored.id;
+  const { metadata } = await fetchShowFromApi(tvmazeId);
+  return saveShowForList(metadata);
+}
 
 export function changeTrackingState(show: TrackedShow, state: TrackingState) {
   if (state === "not_tracking") {

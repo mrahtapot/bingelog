@@ -39,10 +39,6 @@ export function getLastWatchedEpisode(
   );
 }
 
-export function addWatchEvent(event: WatchEventInput) {
-  addMultipleWatchEvents([event]);
-}
-
 /** Logs the watches and the show's watch dates together, or neither. */
 export function addMultipleWatchEvents(events: WatchEventInput[]) {
   if (events.length === 0) return;

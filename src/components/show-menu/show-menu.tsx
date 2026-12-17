@@ -1,11 +1,10 @@
 import { useColors } from "@/src/hooks/use-colors";
-import { fetchShowFromApi } from "@/src/lib/database/sync";
 import {
   getShowByTvmazeId,
   isListOnly,
-  saveShowForList,
   updateNotes,
 } from "@/src/lib/database/trackedShow";
+import { ensureShowStored } from "@/src/lib/show-actions";
 import { router, Stack } from "expo-router";
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, TextInput, View } from "react-native";
@@ -57,9 +56,7 @@ export function ShowMenu({
   const listPicker = (
     <ListPicker
       showId={show?.id ?? null}
-      saveShow={async () =>
-        show?.id ?? saveShowForList((await fetchShowFromApi(tvmazeId)).metadata)
-      }
+      saveShow={() => ensureShowStored(tvmazeId)}
     />
   );
 

@@ -2,17 +2,14 @@ import { Icon } from "@/src/components/icon";
 import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
 import { useColors } from "@/src/hooks/use-colors";
-import { findTmdbId, getTmdbImages } from "@/src/lib/api/tmdb";
-import { getShow } from "@/src/lib/api/tvmaze";
-import type { TvmazeShowWithEmbeds } from "@/src/lib/api/types/tvmaze";
+import { getArtworkOptions } from "@/src/lib/artwork-options";
 import {
   getDefaultArtwork,
   getShowById,
   setCustomArtwork,
   type ArtworkKind,
-  type TrackedShow,
 } from "@/src/lib/database/trackedShow";
-import { IMAGE_SIZE, sizedImage, tmdbImageUrl } from "@/src/lib/images";
+import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
 import { Image } from "expo-image";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -39,43 +36,6 @@ const PREVIEW_SIZE = {
 const GUTTER = 16;
 const GAP = 10;
 
-/**
- * TMDB's posters or backdrops, or TVmaze's when TMDB has none for the show.
- * Without a stored TMDB ID — the show's last lookup failed — it's looked up
- * again here. TMDB images are stored at full size and resized wherever
- * they're drawn; TVmaze posters at their medium size, backgrounds at the
- * only one.
- */
-async function loadOptions(
-  show: TrackedShow,
-  kind: ArtworkKind,
-): Promise<string[]> {
-  let tvmaze: TvmazeShowWithEmbeds | null = null;
-
-  try {
-    let tmdbId = show.tmdb_id;
-    if (tmdbId === null) {
-      tvmaze = await getShow(show.tvmaze_id);
-      tmdbId = await findTmdbId(tvmaze.externals);
-    }
-    if (tmdbId !== null) {
-      const images = await getTmdbImages(tmdbId);
-      const list = kind === "poster" ? images.posters : images.backdrops;
-      if (list.length > 0) {
-        return list.map((img) => tmdbImageUrl(img.file_path));
-      }
-    }
-  } catch (error) {
-    console.warn(`TMDB images unavailable for ${show.name}:`, error);
-  }
-
-  tvmaze ??= await getShow(show.tvmaze_id);
-  const type = kind === "poster" ? "poster" : "background";
-  return tvmaze._embedded.images
-    .filter((img) => img.type === type)
-    .map((img) => (img.resolutions.medium ?? img.resolutions.original).url);
-}
-
 export default function ArtworkScreen() {
   const params = useLocalSearchParams<{ id: string; kind: ArtworkKind }>();
   const kind: ArtworkKind = params.kind === "backdrop" ? "backdrop" : "poster";
@@ -88,7 +48,7 @@ export default function ArtworkScreen() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    loadOptions(show, kind)
+    getArtworkOptions(show, kind)
       .then(setOptions)
       .catch(() => setError("Couldn't load images."));
   }, [show, kind]);

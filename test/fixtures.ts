@@ -6,7 +6,7 @@ import {
   type TrackingState,
   upsertShowFromApi,
 } from "../src/lib/database/trackedShow";
-import { addWatchEvent } from "../src/lib/database/watchEvent";
+import { addMultipleWatchEvents } from "../src/lib/database/watchEvent";
 
 /**
  * Made-up shows, episodes and watches for the database tests, stored through
@@ -91,11 +91,13 @@ export function watch(tvmazeEpisodeId: number, watchDate = hours(-1)) {
      FROM episode_cache WHERE tvmaze_id = ?`,
     [tvmazeEpisodeId],
   )!;
-  addWatchEvent({
-    show_id: episode.show_id,
-    tvmaze_episode_id: tvmazeEpisodeId,
-    season_number: episode.season_number,
-    episode_number: episode.episode_number,
-    watch_date: watchDate,
-  });
+  addMultipleWatchEvents([
+    {
+      show_id: episode.show_id,
+      tvmaze_episode_id: tvmazeEpisodeId,
+      season_number: episode.season_number,
+      episode_number: episode.episode_number,
+      watch_date: watchDate,
+    },
+  ]);
 }

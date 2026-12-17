@@ -4,9 +4,9 @@ import { CardList } from "@/src/components/watch-next/card-list";
 import { ThemedText } from "@/src/components/themed-text";
 import { ThemedView } from "@/src/components/themed-view";
 import { useLiveQuery } from "@/src/hooks/use-live-query";
-import { addWatchEvent } from "@/src/lib/database/watchEvent";
 import { formatEpisodeCode } from "@/src/lib/format";
 import { IMAGE_SIZE, sizedImage } from "@/src/lib/images";
+import { logWatchedNow } from "@/src/lib/watch-actions";
 import {
   getWatchNextEpisodes,
   type WatchNextEpisode,
@@ -27,13 +27,13 @@ export default function WatchNextScreen() {
 
   const handleMarkWatched = (episode: WatchNextEpisode) => {
     try {
-      addWatchEvent({
-        show_id: episode.show_id,
-        tvmaze_episode_id: episode.tvmaze_id,
-        season_number: episode.season_number,
-        episode_number: episode.episode_number,
-        watch_date: new Date().toISOString(),
-      });
+      logWatchedNow(episode.show_id, [
+        {
+          tvmazeId: episode.tvmaze_id,
+          seasonNumber: episode.season_number,
+          episodeNumber: episode.episode_number,
+        },
+      ]);
       loadEpisodes();
     } catch (error) {
       console.error("Failed to mark episode as watched:", error);
