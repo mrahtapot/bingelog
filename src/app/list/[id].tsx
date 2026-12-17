@@ -132,6 +132,10 @@ export default function ListScreen() {
       <Stack.Screen
         options={{
           title: list?.title ?? "",
+          // iOS 26's swipe back from anywhere would take over a show dragged
+          // to the right. It can't be turned off once a drag has started: iOS
+          // picks its gestures on touch. Swiping from the edge still works.
+          fullScreenGestureEnabled: false,
           unstable_headerRightItems: () => [
             {
               type: "button",
@@ -180,7 +184,7 @@ export default function ListScreen() {
             gap={GAP}
             onReorder={(orderedIds) => reorderList(listId, orderedIds)}
             onDragActiveChange={setDragging}
-            renderItem={(show, handle) => {
+            renderItem={(show) => {
               const posterUrl = sizedImage(show.poster_url, IMAGE_SIZE.poster);
               return (
                 <ShowLink
@@ -226,7 +230,6 @@ export default function ListScreen() {
                       </ThemedText>
                     </View>
                   )}
-                  {handle}
                 </ShowLink>
               );
             }}

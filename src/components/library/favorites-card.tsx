@@ -48,7 +48,7 @@ export function FavoritesCard({
         gap={8}
         onReorder={onReorder}
         onDragActiveChange={onDragActiveChange}
-        renderItem={(show, handle) => (
+        renderItem={(show) => (
           <ShowLink
             show={show}
             onChange={onChange}
@@ -64,7 +64,6 @@ export function FavoritesCard({
                 </View>
               </>
             )}
-            {handle}
           </ShowLink>
         )}
       />

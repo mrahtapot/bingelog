@@ -21,7 +21,7 @@ interface DraggableProps<T extends DraggableItem> {
   itemHeight: number;
   gap: number;
   onReorder: (orderedIds: number[]) => void;
-  renderItem: (item: T, handle: React.ReactNode) => React.ReactNode;
+  renderItem: (item: T) => React.ReactNode;
   handleColor?: string;
   /**
    * When a drag starts and ends — the scroll view around the grid should stop
@@ -38,6 +38,8 @@ function clamp(value: number, min: number, max: number): number {
  * A reorderable grid or list — Library's favorites, a list's shows. Dragging
  * is initiated from a small handle overlaid on each item (rather than the
  * item itself) so taps and long-presses on the poster still work normally.
+ * The handle is beside the item, not inside it: a long-press menu on the item
+ * would otherwise cancel the drag when iOS gets ready to open it.
  */
 export function Draggable<T extends DraggableItem>({
   items,
@@ -265,12 +267,6 @@ export function Draggable<T extends DraggableItem>({
         const scale = getScale(id);
         const panResponder = getPanResponder(id);
 
-        const handle = (
-          <View {...panResponder.panHandlers} style={styles.handle} hitSlop={8}>
-            <Icon name="drag" size={14} color={handleColor} />
-          </View>
-        );
-
         return (
           <Animated.View
             key={id}
@@ -290,7 +286,14 @@ export function Draggable<T extends DraggableItem>({
               },
             ]}
           >
-            {renderItem(item, handle)}
+            {renderItem(item)}
+            <View
+              {...panResponder.panHandlers}
+              style={styles.handle}
+              hitSlop={8}
+            >
+              <Icon name="drag" size={14} color={handleColor} />
+            </View>
           </Animated.View>
         );
       })}
